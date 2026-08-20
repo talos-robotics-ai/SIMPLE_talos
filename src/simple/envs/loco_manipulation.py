@@ -69,10 +69,13 @@ class LocoManipulationEnv(BaseDualSim):
         self.task.reset(seed, options)
         self.mujoco.update_layout()
         self.mujoco.step(render=False)
-        if self.isaac is not None:
-            self.isaac.reset()
-            self.isaac.update_layout()
-            self.isaac.step(self.mujoco)
+        visual_sim = self.visual_sim
+        if visual_sim is not None:
+            # The visual backend (Isaac Sim or Genesis) is rebuilt for the new layout and
+            # then overwritten with the MuJoCo state -- it never simulates on its own.
+            visual_sim.reset()
+            visual_sim.update_layout()
+            visual_sim.step(self.mujoco)
 
         self.step_count = 0
         self.close_cmd_received = False
@@ -84,9 +87,11 @@ class LocoManipulationEnv(BaseDualSim):
     def step(self, action):
         self.mujoco.apply_action(action)
 
-        self.mujoco.step()
-        if self.isaac:
-            self.isaac.step(self.mujoco)
+        # render=False: the frames MuJoCo would produce here are never consumed -- the
+        # observation images come from _render_frame() below (or from the visual backend).
+        self.mujoco.step(render=False)
+        if self.visual_sim is not None:
+            self.visual_sim.step(self.mujoco)
         
         self.step_count += 1
         obs = self._get_obs()
@@ -104,24 +109,25 @@ class LocoManipulationEnv(BaseDualSim):
 
 
     def _render_frame(self):
-        frame_mujoco = self.mujoco.render()
+        visual_sim = self.visual_sim
+        if visual_sim is None:
+            return self.mujoco.render()
 
-        if self.isaac:
-            frame_isaac = self.isaac.render()
-            if "debug" in self.task.metadata and self.task.metadata["debug"]:
-                # tile frame_mujoco and frame isaac together
-                frame_tiled = {}
-                for key, isaac_img in frame_isaac.items():
-                    mujoco_img = frame_mujoco[key]
-                    width = mujoco_img.shape[1]
-                    frame_tiled[key] = np.concatenate([
-                        isaac_img[:,:width//2,:],mujoco_img[:,width//2:,:] 
-                    ], axis=1)
-                return frame_tiled
-            else:
-                return frame_isaac
-        else:
-            return frame_mujoco
+        # Isaac Sim / Genesis render the observations; MuJoCo stays the physics source and
+        # is only rendered as well when the debug tiling actually consumes its frame.
+        frame_visual = visual_sim.render()
+        if not self.task.metadata.get("debug", False):
+            return frame_visual
+
+        frame_mujoco = self.mujoco.render()
+        frame_tiled = {}
+        for key, visual_img in frame_visual.items():
+            mujoco_img = frame_mujoco[key]
+            width = mujoco_img.shape[1]
+            frame_tiled[key] = np.concatenate([
+                visual_img[:,:width//2,:],mujoco_img[:,width//2:,:] 
+            ], axis=1)
+        return frame_tiled
 
     def close(self):
         super().close()

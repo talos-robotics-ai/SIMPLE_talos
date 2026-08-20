@@ -13,3 +13,4 @@ from .objects import ObjectsAssetManager
 from .objaverse import ObjaverseAssetManager
 from .primitive import PrimitiveAsseManager, Primitive, Box
 from .articulate import ArticulatedAssetManager
+from .mc70 import MC70Asset, MC70AssetManager

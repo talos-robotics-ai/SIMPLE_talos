@@ -33,6 +33,7 @@ Contributors: [Songlin Wei](https://songlin.github.io/)\*, [Zhenhao Ni](https://
   - [[Option 1] UV setup (Quickest)](#option-1-uv-setup-quickest)
   - [[Option 2] Nix setup](#option-2-nix-setup)
   - [[Option 3] Docker setup](#option-3-docker-setup)
+- [Simulation Modes](#-simulation-modes)
 - [Data Generation & Pipeline](#-data-generation--pipeline)
   - [1. Data Collection ](#1-data-collection-methods)
   - [2. Data Post-processing](#2-post-processing)
@@ -242,6 +243,53 @@ Operational notes:
 ### [Option 3] Docker setup
 
 We also support building and running SIMPLE in docker. Please refer to the documents for [docker setup](https://www.google.com/search?q=docs/source/tutorials/docker.md).
+
+---
+
+## 🎛️ Simulation Modes
+
+SIMPLE always runs **MuJoCo as the physics authority**. `--sim-mode` selects which engine
+renders the observations:
+
+| `--sim-mode`     | Physics | Rendering  | Extra install                        |
+| ---------------- | ------- | ---------- | ------------------------------------ |
+| `mujoco`         | MuJoCo  | MuJoCo     | -                                    |
+| `mujoco_isaac`   | MuJoCo  | Isaac Sim  | `isaacsim` (default dependency)      |
+| `mujoco_genesis` | MuJoCo  | Genesis    | `uv pip install "simple[genesis]"`   |
+
+`mujoco_genesis` has two renderers, selected with `--genesis-renderer`: `raster` (default,
+OpenGL) and `nyx` (Nyx FastPathTracer, needs the optional `gs-nyx` / `gs-nyx-plugin`
+packages). Both share the same state bridge and produce the same observation keys.
+
+In `mujoco_genesis`, Genesis is a **visual twin**: every entity is created with Genesis'
+visualization-only `Kinematic` material and `genesis.Scene.step()` is never called, so
+Genesis holds no dynamics state at all. Before every render, the Genesis scene is
+overwritten from the MuJoCo state -- floating base, robot joints, object poses, articulated
+joints, tables/ground and camera poses -- all mapped **by name**, so
+`x_genesis(t) := transform_of(x_mujoco(t))`. Those transforms are derived on a scratch copy
+of the MuJoCo state, so enabling the visual backend cannot perturb the physics: identical
+seeds and actions give identical qpos, contacts, reward and success with or without it.
+Tasks, controllers, policies and success conditions are unchanged; only the visual backend
+differs.
+
+```bash
+# install the optional Genesis backend
+uv pip install "genesis-world>=1.3.3,<2"      # or: uv sync --extra genesis
+
+# run any existing task with the Genesis renderer
+python scripts/genesis_sync_check.py simple/G1WholebodyBendPickMP-v0 \
+  --sim-mode=mujoco_genesis --steps=50
+
+# every CLI that takes --sim-mode accepts it (datagen additionally needs the
+# `lerobot` extra, as it does for the other modes)
+python -m simple.cli.datagen simple/G1WholebodyBendPickMP-v0 \
+  --sim-mode=mujoco_genesis --render-hz=50 --num-episodes=1
+```
+
+`scripts/genesis_sync_check.py` is the validation tool: it reports the MuJoCo/Genesis link
+transform, object pose and depth-map differences and writes side-by-side
+`MuJoCo | Genesis` frames. See [docs/source/user-guides/mujoco_genesis.md](docs/source/user-guides/mujoco_genesis.md)
+for the design, the conventions and the current limitations.
 
 ---
 

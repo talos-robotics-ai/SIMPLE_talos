@@ -17,6 +17,7 @@ from simple.robots.registry import RobotRegistry
 from typing import Any, List
 from simple.robots.mixin import CuRoboMixin
 from simple.robots.franka import FrankaMixin
+from simple.robots.g1 import G1_CAMERA_MOUNTS
 from simple.utils import resolve_res_path, resolve_data_path, load_yaml
 from simple.robots.protocols import Humanoid,HeadCamMountable
 from simple.robots.protocols import HasDexterousHand, Humanoid
@@ -101,7 +102,8 @@ class G1Wholebody(CuRoboMixin,Humanoid,Robot,HeadCamMountable,HasDexterousHand):
 
     hand_prim_path="right_hand_base_link"
     eef_prim_path: str ="right_hand_palm_link"
-    wrist_cam_link: str ="right_hand_camera_base_link"
+    wrist_cam_link: str ="right_hand_camera_base_link"  # Isaac USD prim name
+    camera_mounts = G1_CAMERA_MOUNTS  # MuJoCo-side mounts, see simple/robots/g1.py
     z_offset= 0.785
 
     LEFT_ARM_EE_LINK: str = "left_hand_palm_link"

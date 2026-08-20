@@ -5,7 +5,7 @@ Copyright (c) 2025 Songlin Wei and Contributors
 Licensed under the terms in LICENSE file.
 """
 import os
-from simple.core.robot import Robot
+from simple.core.robot import Robot, CameraMount
 from simple.core.controller import Controller
 # from simple.robots.controllers import PDJointPosControllerCfg
 # from simple.robots.controllers import ControllerCfg
@@ -37,7 +37,11 @@ class FrankaResearch3(FrankaMixin, Robot):
     robot_ns: str = "FR3"
     hand_prim_path: str = "fr3_hand"
     eef_prim_path: str = "fr3_hand_tcp"
-    wrist_cam_link: str = "fr3_hand"
+    wrist_cam_link: str = "fr3_hand"  # Isaac USD prim name
+    # Same link in MuJoCo (`panda.xml` calls it `hand`); the camera offset/orientation the
+    # task and `wrist_camera_orientation` specify are unchanged, so the Isaac extrinsics
+    # are reproduced exactly, now attached to the hand instead of the world.
+    camera_mounts = {"eye_in_hand": CameraMount("hand")}
     
     # supported_controllers: dict[str, ControllerCfg] = dict(
     #     pd_joint_pos=PDJointPosControllerCfg(

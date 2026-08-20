@@ -25,6 +25,30 @@ import transforms3d as t3d
 from typing import Tuple
 
 
+from simple.core.robot import CameraMount
+
+# Camera mounts of the G1 family, in MuJoCo body names.
+#
+# head: the head RGBD sits on a `d435_link` prim in the Isaac USD, which the MJCF does not
+# have (its head mesh is a geom of `torso_link`). These are the torso->camera offsets that
+# `MujocoSimulator._build_camera` used to hard-code; they were obtained by summing the
+# Isaac prim offset and the MuJoCo one, and are kept byte-for-byte so head extrinsics do
+# not move.
+#
+# wrist: Isaac parents the wrist camera to a `*_hand_camera_base_link` prim. That link does
+# not exist in the MJCF (nor in the URDF, nor as a prim in the shipped USD), so there is no
+# recorded transform for it in this repository; the camera is mounted on the wrist yaw
+# link, which is the hand root in MuJoCo, and keeps the offset the task specifies. This is
+# documented as an approximation of the intended (unrecorded) extrinsics.
+G1_HEAD_CAM_POSITION = (0.05366004 + 0.0039635, 0.01752999 + 0.0, 0.4738702 - 0.044)
+G1_HEAD_CAM_ORIENTATION = (0.91496, 0.0, 0.40355, 0.0)
+G1_CAMERA_MOUNTS = {
+    "eye_in_head": CameraMount("torso_link", G1_HEAD_CAM_POSITION, G1_HEAD_CAM_ORIENTATION),
+    "eye_in_hand:right": CameraMount("right_wrist_yaw_link"),
+    "eye_in_hand:left": CameraMount("left_wrist_yaw_link"),
+}
+
+
 @RobotRegistry.register("g1")
 class G1(CuRoboMixin,Humanoid,Robot,HeadCamMountable,HasDexterousHand):
     uid: str = "g1"
@@ -93,7 +117,8 @@ class G1(CuRoboMixin,Humanoid,Robot,HeadCamMountable,HasDexterousHand):
 
     hand_prim_path="right_hand_base_link"
     eef_prim_path: str ="right_hand_palm_link"
-    wrist_cam_link: str ="right_hand_camera_base_link"
+    wrist_cam_link: str ="right_hand_camera_base_link"  # Isaac USD prim name
+    camera_mounts = G1_CAMERA_MOUNTS
     z_offset= 0.793
 
     LEFT_ARM_EE_LINK: str = "left_hand_palm_link"

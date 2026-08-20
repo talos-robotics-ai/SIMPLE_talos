@@ -117,3 +117,6 @@ from .g1_wholebody_open_trash_can_teleop import G1WholebodyOpenTrashCanTaskTeleo
 from .g1_wholebody_bend_handover_teleop import G1WholebodyBendHandoverTeleop
 from .g1_wholebody_bend_pick_and_place_teleop import G1WholebodyBendPickAndPlaceTeleop
 from .g1_wholebody_bend_pick_teleop import G1WholebodyBendPickTeleop
+
+# H2 + MC70 door opening. Imported last: it pulls in the CasADi planner.
+from .h2_open_cnc_door import H2OpenCNCDoorTask, H2DoorOpeningController, DoorPhase

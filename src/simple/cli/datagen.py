@@ -20,6 +20,7 @@ def main(
     scene_uid: Annotated[str, typer.Option()] = "hssd:scene1",
     target_object: str | None = None,
     sim_mode: Annotated[str, typer.Option()] = "mujoco_isaac",
+    genesis_renderer: Annotated[str, typer.Option(help="Genesis renderer for --sim-mode=mujoco_genesis: 'raster' or 'nyx'")] = "raster",
     headless: Annotated[bool, typer.Option()] = False,
     webrtc: Annotated[bool, typer.Option()] = True,  # Enable WebRTC streaming
     max_episode_steps: Annotated[int, typer.Option()] = 1000,
@@ -33,12 +34,15 @@ def main(
     ignore_target_collision: Annotated[bool, typer.Option()] = False,
     debug: Annotated[bool, typer.Option()] = False,
     easy_motion_gen: Annotated[bool, typer.Option()] = False,
+    seed: Annotated[int, typer.Option(help="Base episode seed; attempt k uses seed + k")] = 0,
+    max_attempts: Annotated[int, typer.Option(help="Finite retry budget; 0 means 5x num_episodes")] = 0,
 ):
     # create environment
     make_kwargs = dict(
         scene_uid=scene_uid,
         target_object=target_object,
         sim_mode=sim_mode,
+        genesis_renderer=genesis_renderer,
         headless=headless,
         webrtc=webrtc,
         max_episode_steps=max_episode_steps,
@@ -53,17 +57,27 @@ def main(
     env = gym.make(env_id, **make_kwargs)
     task = env.unwrapped.task  # type: ignore
 
-    # create motion planner
+    # create the data generation agent. A task may name its own agent -- some tasks are
+    # driven by their own controller rather than by free-space motion planning -- and only
+    # the default path needs a cuRobo planner built for it.
     render_hz = task.metadata["render_hz"]
-    planner = CuRoboPlanner(
-        robot=task.robot,
-        plan_dt=0.01,
-        plan_batch_size = 1,
-        easy_motion_gen = easy_motion_gen,
-        ignore_target_collisions = ignore_target_collision,
-    )
-    # create the data generation agent with a solver for the task
-    mp_agent = MotionPlannerAgent(task, planner, debug=debug, plan_batch_size=plan_batch_size)
+    agent_cls = getattr(task, "agent_cls", None)
+    if agent_cls is not None:
+        module_name, _, class_name = str(agent_cls).partition(":")
+        from importlib import import_module
+
+        mp_agent = getattr(import_module(module_name), class_name)(
+            task, env=env.unwrapped, debug=debug
+        )
+    else:
+        planner = CuRoboPlanner(
+            robot=task.robot,
+            plan_dt=0.01,
+            plan_batch_size = 1,
+            easy_motion_gen = easy_motion_gen,
+            ignore_target_collisions = ignore_target_collision,
+        )
+        mp_agent = MotionPlannerAgent(task, planner, debug=debug, plan_batch_size=plan_batch_size)
 
     # create data recorder wrapper, depending on data format
     # in this example we only support lerobot format
@@ -109,9 +123,31 @@ def main(
                     raise
                 return "episode_end"
     
-    while success_count < num_episodes:
+    attempt = 0
+    attempt_budget = max_attempts if max_attempts > 0 else 5 * num_episodes
+    rejections: dict[str, int] = {}
+
+    def record_rejection(info_dict) -> None:
+        """Aggregate why an attempt was not accepted, so a low yield is visible."""
+        reasons = []
+        if isinstance(info_dict, dict):
+            demo = info_dict.get("demo") or {}
+            grasp = info_dict.get("grasp_quality") or {}
+            reasons = list(demo.get("reasons") or []) or list(grasp.get("reasons") or [])
+            if not reasons and info_dict.get("failure_reason"):
+                reasons = [str(info_dict["failure_reason"])]
+        for reason in reasons or ["unknown"]:
+            # Collapse the numeric detail so the histogram stays readable.
+            key = reason.split(":")[0].split("(")[0].strip()
+            rejections[key] = rejections.get(key, 0) + 1
+
+    while success_count < num_episodes and attempt < attempt_budget:
         state_dict = None
-        observation, info = env.reset(options={"state_dict": state_dict})
+        episode_seed = seed + attempt
+        attempt += 1
+        print(f"[Datagen] attempt {attempt}/{attempt_budget} (seed {episode_seed}), "
+              f"accepted {success_count}/{num_episodes}")
+        observation, info = env.reset(seed=episode_seed, options={"state_dict": state_dict})
         
         phase = 1
         while True:
@@ -141,6 +177,8 @@ def main(
                 exit(1)
 
         mp_agent.reset()
+        if not (isinstance(info, dict) and info.get("success") and (info.get("demo") or {}).get("valid")):
+            record_rejection(info)
         """ # write the dict into a pickle file
         import pickle
         with open(f"control_{success_count}_debug_ctrl_err.pkl", "wb") as f:
@@ -149,7 +187,20 @@ def main(
         break """
 
 
-    # pbar.close()
+    accepted, rejected = success_count, attempt - success_count
+    rate = (accepted / attempt) if attempt else 0.0
+    print("\n[Datagen] ==== campaign summary ====")
+    print(f"[Datagen] attempts        : {attempt}")
+    print(f"[Datagen] accepted        : {accepted}")
+    print(f"[Datagen] rejected        : {rejected}")
+    print(f"[Datagen] acceptance rate : {rate * 100:.1f}%")
+    if rejections:
+        print("[Datagen] rejection reasons:")
+        for reason, count in sorted(rejections.items(), key=lambda kv: -kv[1]):
+            print(f"[Datagen]   {count:3d}x  {reason}")
+    if accepted < num_episodes:
+        print(f"[Datagen] WARNING: retry budget exhausted with {accepted}/{num_episodes} accepted")
+
     # close the environment and finalize data saving
     env.close()
 

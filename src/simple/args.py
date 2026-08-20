@@ -7,7 +7,7 @@ Licensed under the terms in LICENSE file.
 
 import argparse
 parser = argparse.ArgumentParser()
-parser.add_argument("--sim_mode", type=str, default="mujoco_isaac", help="Simulation mode, e.g., mujoco, isaac, mujoco_isaac")
+parser.add_argument("--sim_mode", type=str, default="mujoco_isaac", help="Simulation mode, e.g., mujoco, isaac, mujoco_isaac, mujoco_genesis")
 parser.add_argument("--headless", type=str, default="false", help="use lower init robot pose")
 parser.add_argument("--max_episode_steps", type=int, default="50", help="max episode steps")
 parser.add_argument("--save_dir", type=str, default="output", help="directory to save results")

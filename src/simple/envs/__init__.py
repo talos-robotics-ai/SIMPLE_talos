@@ -10,6 +10,8 @@ class SIM_MODE(Enum):
     MUJOCO = "mujoco"
     ISAAC = "isaac"
     MUJOCO_ISAAC = "mujoco_isaac"
+    # MuJoCo physics + Genesis rendering (Genesis never advances its own dynamics)
+    MUJOCO_GENESIS = "mujoco_genesis"
 
 from gymnasium.envs.registration import register
 
@@ -496,6 +498,11 @@ register(
     entry_point="simple.envs.sonic_loco_manip:SonicLocoManipEnv",
     kwargs={"task":"g1_wholebody_bend_pick_teleop"},
 )
+register(
+    id="simple/H2OpenCNCDoorMP-v0",
+    entry_point="simple.envs.h2_manipulation:H2ManipulationEnv",
+    kwargs={"task": "h2_open_cnc_door_mp"},
+)
 # def task_register(task):
 #     register(
 #         id="FrankaTabletopGrasp-v0",
@@ -507,3 +514,4 @@ register(
 from .base_dual_env import BaseDualSim
 from .tabletop_grasp import TabletopGraspEnv
 from .loco_manipulation import LocoManipulationEnv
+from .h2_manipulation import H2ManipulationEnv

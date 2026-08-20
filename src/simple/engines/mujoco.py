@@ -36,6 +36,36 @@ import transforms3d as t3d
 
 xyzw_to_wxyz = lambda q: np.array([q[3], q[0], q[1], q[2]])
 
+def _revive_egl_display() -> None:
+    """Re-initialize MuJoCo's EGL display if another renderer in this process ended it.
+
+    MuJoCo's EGL backend initializes one process-wide display and keeps it in a module
+    global. Other renderers that share EGL -- Genesis and its pyrender rasterizer above
+    all -- terminate the same display when their scene is destroyed, after which every
+    later ``mujoco.Renderer`` fails at ``eglChooseConfig``. That only shows up when the two
+    backends are used in sequence in one process, which is exactly what a test session
+    does.
+
+    ``eglInitialize`` on a live display is a documented no-op, so this is safe to call
+    before every renderer. A display that cannot be revived is left alone: the real error
+    should come from the renderer, not from here.
+    """
+    if os.environ.get("MUJOCO_GL", "").lower() != "egl":
+        return
+    try:
+        from mujoco import egl as mujoco_egl
+        from OpenGL import EGL
+    except ImportError:
+        return
+    display = getattr(mujoco_egl, "EGL_DISPLAY", None)
+    if display is None or display == EGL.EGL_NO_DISPLAY:
+        return
+    try:
+        EGL.eglInitialize(display, None, None)
+    except Exception as exc:  # noqa: BLE001 - diagnosing is the renderer's job
+        print(f"[mujoco] could not revive the EGL display: {exc}")
+
+
 class MujocoSimulator(Simulator):
 
     def __init__(self, task:Task, render_hz:int=30, physics_dt: float = 0.002, headless=True) -> None:
@@ -59,6 +89,10 @@ class MujocoSimulator(Simulator):
         self.need_gravity = self.task.metadata.get("need_gravity", False)
         self._is_sonic = None
         self.articulated_object_joints = None
+        # canonical actor-instance id (layout actor key) -> MuJoCo body name
+        self.mj_object_body_names: Dict[str, str] = {}
+        self._mj_object_body_name_set: set[str] = set()
+        self._camera_mount_warnings: set[tuple[str, str]] = set()
 
     def update_layout(self, **kwargs) -> None:
         # FIXME
@@ -105,20 +139,28 @@ class MujocoSimulator(Simulator):
         if self.articulated_object_joints is not None:
             articulated_joints_state = {}
             for articulate_joint in self.articulated_object_joints:
-                # articulated_joints_state[articulate_joint] = self.mjData.joint(articulate_joint).qpos[0]
-                raw_qpos = self.mjData.joint(articulate_joint).qpos[0]
+                qpos = self.mjData.joint(articulate_joint).qpos[0]
+                # Hinge angles are compared modulo 2*pi. A slide joint's value is a
+                # distance, so wrapping it would silently teleport the part.
+                if self.mjModel.joint(articulate_joint).type == mujoco.mjtJoint.mjJNT_HINGE:
+                    qpos = (qpos + np.pi) % (2 * np.pi) - np.pi
+                articulated_joints_state[articulate_joint] = qpos
 
-
-                wrapped_qpos = (raw_qpos + np.pi) % (2 * np.pi) - np.pi
-
-                articulated_joints_state[articulate_joint] = wrapped_qpos
-            try:
-                articulate_object_position = np.round(self.mjData.joint("articulate_floating_base").qpos, 4)
-            except (KeyError, ValueError):
-        
-                body_ptr = self.mjData.body("articulate_base")
-                combined_pos = np.concatenate([body_ptr.xpos, body_ptr.xquat])
-                articulate_object_position = np.round(combined_pos, 4)
+            # An asset may name the body that carries it (`base_body`); otherwise fall back
+            # to SIMPLE's `articulate_floating_base` / `articulate_base` naming convention.
+            base_body = getattr(self._articulated_asset(), "base_body", None)
+            if base_body is not None:
+                body_ptr = self.mjData.body(base_body)
+                articulate_object_position = np.round(
+                    np.concatenate([body_ptr.xpos, body_ptr.xquat]), 4
+                )
+            else:
+                try:
+                    articulate_object_position = np.round(self.mjData.joint("articulate_floating_base").qpos, 4)
+                except (KeyError, ValueError):
+                    body_ptr = self.mjData.body("articulate_base")
+                    combined_pos = np.concatenate([body_ptr.xpos, body_ptr.xquat])
+                    articulate_object_position = np.round(combined_pos, 4)
             return [self.render_step, joint_state, self.obj_names, obj_positions, obj_orientations, robot_position, articulated_joints_state, articulate_object_position]
        
             
@@ -150,12 +192,17 @@ class MujocoSimulator(Simulator):
             # ambient=1.5
         )
 
+        # canonical actor-instance id (the layout actor key) -> MuJoCo body name
+        self._mj_object_body_name_set: set[str] = set()
+        self.mj_object_body_names: Dict[str, str] = {}
         for objtype, actor in self.task.layout.actors.items():
             if isinstance(actor, ObjectActor):
                 # This is a string, which means it's a name of an asset
                 # asset = self.task.layout.assets[actor]
                 # actor = Actor.from_asset(asset)
-                self._build_object(mjSpec, mj_worldbody, actor)
+                self.mj_object_body_names[objtype] = self._build_object(
+                    mjSpec, mj_worldbody, actor, actor_id=objtype
+                )
             elif isinstance(actor, RobotActor):
                 self._build_robot(mjSpec, mj_worldbody, actor) # HACK make sure called first
             elif isinstance(actor, Primitive):
@@ -183,12 +230,19 @@ class MujocoSimulator(Simulator):
             z_minus = 0.0
 
         # add ground plane
+        #
+        # The checkerboard material is defined by the robot MJCF (the G1 family ships a
+        # `groundplane` material), so it is only referenced when the attached robot actually
+        # provides it -- otherwise compiling fails on a dangling material reference.
+        ground_kwargs = {}
+        if any(material.name == "groundplane" for material in mjSpec.materials):
+            ground_kwargs["material"] = "groundplane"
         ground = mj_worldbody.add_geom(
             type=mujoco.mjtGeom.mjGEOM_PLANE,  # type: ignore
             name="ground",
             size=[0, 0, 1],
             pos=[0, 0, -z_minus],
-            material="groundplane"
+            **ground_kwargs,
         )
         # add some friction for contact stability
         ground.friction = [1.0, 0.005, 0.0001]  # [sliding, torsional, rolling]
@@ -213,11 +267,11 @@ class MujocoSimulator(Simulator):
         obj_names = []
         for objtype, actor in self.task.layout.actors.items():
             if isinstance(actor, ObjectActor):
-                label = actor.asset.uid
+                # Instance-unique body name resolved while building the model above.
+                label = self.mj_object_body_names[objtype]
                 name = actor.asset.uid
                 uid = actor.asset.uid
                 if isinstance(actor.asset, SemanticAnnotated):
-                    label = actor.asset.label
                     name = actor.asset.name
                     uid = actor.asset.uid
                 # mj_obj=physics.data.body(f"{label}")
@@ -244,7 +298,7 @@ class MujocoSimulator(Simulator):
         
         
         if self.articulated_object_joints is not None:
-            articulate_joint_qpos = self.task.layout.actors["articulated"].asset.articulate_init_joint_qpos
+            articulate_joint_qpos = self._articulated_asset().articulate_init_joint_qpos
             if articulate_joint_qpos is not None:
                 for joint_name, qpos in articulate_joint_qpos.items():
                     self.mjData.joint(joint_name).qpos[0] = qpos
@@ -266,6 +320,7 @@ class MujocoSimulator(Simulator):
             self.close()
 
         self.renderers = {}
+        _revive_egl_display()
         for cname, camera in self.task.layout.cameras.items():
             self.renderers[cname] = mujoco.Renderer(
                 self.mjModel,
@@ -285,7 +340,15 @@ class MujocoSimulator(Simulator):
         # ?. reset render step
         self.render_step = 0
 
-    def _build_object(self, mjSpec, mjWorld, actor: ObjectActor):
+    def _build_object(self, mjSpec, mjWorld, actor: ObjectActor, actor_id: str | None = None):
+        """Build one object instance. Returns the MuJoCo body name it was given.
+
+        MuJoCo names are unique per model, so the semantic asset label can only name one
+        instance: a second actor holding the same asset would collide. The label is kept
+        (so existing models, datasets and the Isaac backend are unchanged) whenever it is
+        still free, and later instances of the same asset get a name qualified with their
+        canonical actor-instance id -- the key of the actor in ``layout.actors``.
+        """
         # asset_id = actor.asset.uid
 
         # TODO primitive types
@@ -297,6 +360,17 @@ class MujocoSimulator(Simulator):
         if isinstance(actor.asset, SemanticAnnotated):
             label = actor.asset.label
             name = actor.asset.name
+
+        if label in self._mj_object_body_name_set:
+            if actor_id is None:
+                raise ValueError(
+                    f"[mujoco] two object actors share the asset label '{label}' but no "
+                    "canonical actor id was given to disambiguate them"
+                )
+            label = f"{label}__{actor_id}"
+            if label in self._mj_object_body_name_set:
+                raise ValueError(f"[mujoco] duplicate object body name '{label}'")
+        self._mj_object_body_name_set.add(label)
 
         for i in range(num_convex):
             mjSpec.add_mesh(
@@ -328,7 +402,18 @@ class MujocoSimulator(Simulator):
                 solref = [0.005, 2]
             )
         mj_obj.add_freejoint(name=f'{label}_joint')
+        return label
+
     
+    def _articulated_asset(self):
+        """The layout's articulated asset, whatever the actor is keyed under."""
+        from simple.core.actor import ArticulatedObjectActor
+
+        for actor in self.task.layout.actors.values():
+            if isinstance(actor, ArticulatedObjectActor):
+                return actor.asset
+        raise KeyError("[mujoco] no ArticulatedObjectActor in the layout")
+
     def _build_articulated_object(self, mjSpec, mjWorld, actor: ArticulatedObjectActor):
         """Build the articulated object in the Mujoco simulator."""
         articulated_object_mjcf = mujoco.MjSpec.from_file(resolve_data_path(actor.asset.mjcf_path, auto_download=True))
@@ -346,12 +431,23 @@ class MujocoSimulator(Simulator):
         #     for geom in geoms:
         #         geom.mass = mass_per_geom
 
-        self.articulated_object_joints = []
-        
-
-        for joint in articulated_object_mjcf.joints:
-            if joint.name and joint.name.startswith("articulate_joint"):
-                self.articulated_object_joints.append(joint.name)
+        # Which joints of the asset are tracked. An asset may declare them (`movable_joints`),
+        # which lets a model keep its own readable joint names; otherwise fall back to
+        # SIMPLE's `articulate_joint*` naming convention.
+        declared = getattr(actor.asset, "movable_joints", None)
+        available = [joint.name for joint in articulated_object_mjcf.joints if joint.name]
+        if declared:
+            missing = [name for name in declared if name not in available]
+            if missing:
+                raise KeyError(
+                    f"[mujoco] articulated asset '{actor.asset.uid}' declares joints that "
+                    f"its MJCF does not define: {missing}"
+                )
+            self.articulated_object_joints = list(declared)
+        else:
+            self.articulated_object_joints = [
+                name for name in available if name.startswith("articulate_joint")
+            ]
 
 
         frame = mjWorld.add_frame(pos=actor.pose.position, quat=actor.pose.quaternion)
@@ -541,7 +637,72 @@ class MujocoSimulator(Simulator):
         else:
             self._apply_mujoco_camera_intrinsics(mj_camera, camera)
 
+    def _find_body(self, body_name: str):
+        """Body of the model under construction, or None. Names come from the attached MJCFs."""
+        for body in self.mj_worldbody.find_all('body'):
+            if body.name == body_name:
+                return body
+        return None
+
+    def _resolve_camera_mount(self, cname: str, camera: CameraEntity):
+        """Resolve where a camera is bolted on, as a (parent body, mount) pair.
+
+        Order: the robot's declared :attr:`Robot.camera_mounts` (MuJoCo body names), then
+        the Isaac-side ``wrist_cam_link`` / ``head_cam_link`` names in case that robot uses
+        the same naming in both formats. Returns ``(None, None)`` for world-mounted cameras
+        and for robots that declare no usable mount -- the caller then keeps the legacy
+        static camera and says so, rather than silently attaching to the wrong link.
+        """
+        from simple.core.robot import CameraMount
+
+        robot = self.task.robot
+        mount = robot.camera_mount(cname, camera.mount) if hasattr(robot, "camera_mount") else None
+        if mount is not None:
+            parent = self._find_body(mount.parent_link)
+            if parent is not None:
+                return parent, mount
+            self._warn_camera_mount(
+                cname,
+                f"robot '{robot.uid}' declares mount link '{mount.parent_link}' for "
+                f"'{camera.mount}' but the MuJoCo model has no such body",
+            )
+
+        # Fall back to the Isaac link name when the two formats happen to agree.
+        legacy_link = None
+        if camera.mount == "eye_in_hand":
+            legacy_link = getattr(robot, "wrist_cam_link", None)
+            if legacy_link and "left" in cname:
+                legacy_link = legacy_link.replace("right", "left")
+        elif camera.mount == "eye_in_head":
+            legacy_link = getattr(robot, "head_cam_link", None)
+        if legacy_link:
+            parent = self._find_body(legacy_link)
+            if parent is not None:
+                return parent, CameraMount(legacy_link)
+            self._warn_camera_mount(
+                cname,
+                f"neither a declared mount nor '{legacy_link}' exists as a MuJoCo body; "
+                "the camera stays world-mounted and will NOT follow the robot",
+            )
+        return None, None
+
+    def _warn_camera_mount(self, cname: str, message: str) -> None:
+        key = (self.task.robot.uid, cname)
+        if key in self._camera_mount_warnings:
+            return
+        self._camera_mount_warnings.add(key)
+        print(f"[mujoco] camera '{cname}': {message}")
+
     def _build_camera(self, cname:str, camera: CameraEntity):
+        """Add the MuJoCo camera for one layout camera.
+
+        ``eye_on_base`` cameras live in the world; ``eye_in_hand`` / ``eye_in_head`` cameras
+        are attached to the body the robot's camera mount names, so MuJoCo's forward
+        kinematics move them with the embodiment (this is also what makes them correct for
+        the Genesis backend, which reads ``cam_xpos``/``cam_xmat`` straight out of MuJoCo).
+        """
+        # SIMPLE camera poses use the Isaac "world" camera axes (+X forward, +Z up); MuJoCo
+        # cameras look down -Z with +Y up, hence this fixed change of basis.
         q_isaac_mujoco = t3d.quaternions.mat2quat(np.array([
             [ 0,  0, -1],
             [-1,  0,  0],
@@ -559,43 +720,37 @@ class MujocoSimulator(Simulator):
                 pos=cam_pose.position,
                 quat=cam_q,
             )
-        elif camera.mount == "eye_in_hand":
+            return
+
+        if camera.mount not in ("eye_in_hand", "eye_in_head"):
+            raise ValueError(f"Unsupported camera mount: {camera.mount}")
+
+        parent, mount = self._resolve_camera_mount(cname, camera)
+        if parent is None:
+            # No mount could be resolved for this robot: keep the historical placeholder
+            # camera so the task still runs, having warned that it does not follow the arm.
             self._add_mujoco_camera(
                 self.mj_worldbody,
                 camera,
                 name=cname,
-                pos=[1.5, 0., 0.8],  #  FIXME
-                xyaxes=[0,1,0,-0.5,0,1], 
+                pos=[1.5, 0., 0.8],  #  FIXME placeholder pose, not an embodiment mount
+                xyaxes=[0,1,0,-0.5,0,1],
             )
-        elif camera.mount == "eye_in_head":
-            torso_body = None
-            for body in self.mj_worldbody.find_all('body'):
-                if body.name == "torso_link":
-                    torso_body = body
-                    break
-            assert torso_body is not None
-            """ 
-            I know this numbers look crazy!
-            I obtain the first coordinate using isaacsim (g1_29dof_wholebody_dex3.usd)
-            and obtain the second coordinates using mujoco (g1_29dof_wholebody_dex3.xml)
-            and then i add them up by LUCK and it works! 
-            """
-            DEFAULT_HEAD_CAM_POSITION = np.array([0.05366004+0.0039635, 0.01752999 + 0, 0.4738702 + -0.044], dtype=np.float32)
-            DEFAULT_HEAD_CAM_ORIENTATION = np.array([0.91496, 0.0, 0.40355, 0.0], dtype=np.float32)
-            q = np.asarray(camera.pose.quaternion, dtype=np.float32)
-            is_identity_quat = np.allclose(q[1:], 0.0, atol=1e-6) and np.isclose(abs(float(q[0])), 1.0, atol=1e-6)
-            assert is_identity_quat, f"Expected eye_in_head camera quaternion to be identity (wxyz)"
+            return
 
-            self._add_mujoco_camera(
-                torso_body,
-                camera,
-                name=cname,
-                pos=DEFAULT_HEAD_CAM_POSITION + camera.pose.position,  # FIXME
-                quat=t3d.quaternions.qmult(DEFAULT_HEAD_CAM_ORIENTATION, q_isaac_mujoco),
-            )
-        else:
-            raise ValueError(f"Unsupported camera mount: {camera.mount}")
-
+        # Mount and camera offsets compose the way SIMPLE has always composed them: the
+        # camera's own offset is expressed in the parent-link frame (as it is in Isaac,
+        # where the camera prim is a sibling of the mount under the link), so translations
+        # add and rotations multiply. This keeps the head extrinsics and the stereo
+        # baseline byte-identical to the previous hard-coded values.
+        mount_pos = np.asarray(mount.position, dtype=np.float64)
+        mount_quat = np.asarray(mount.quaternion, dtype=np.float64)
+        cam_pos = mount_pos + np.asarray(camera.pose.position, dtype=np.float64)
+        cam_quat = t3d.quaternions.qmult(
+            t3d.quaternions.qmult(mount_quat, np.asarray(camera.pose.quaternion, dtype=np.float64)),
+            q_isaac_mujoco,
+        )
+        self._add_mujoco_camera(parent, camera, name=cname, pos=cam_pos, quat=cam_quat)
 
     def get_robot_qpos(self) -> dict[str,float]:
         from simple.robots.protocols import Controllable
@@ -729,5 +884,13 @@ class MujocoSimulator(Simulator):
         # print("Closing Mujoco simulator...")
         if hasattr(self, "renderers") and self.renderers:
             for renderer in self.renderers.values():
-                renderer.close()
+                try:
+                    renderer.close()
+                except Exception as exc:
+                    # Freeing an EGL context fails once something else has already torn the
+                    # EGL display down -- which happens when another renderer in the same
+                    # process (Isaac Sim, Genesis, Nyx) shuts down first. The context is
+                    # gone either way, so report it and keep closing the rest instead of
+                    # letting a teardown race escape as an error.
+                    print(f"[mujoco] ignored GL teardown error while closing a renderer: {exc}")
             self.renderers = {}

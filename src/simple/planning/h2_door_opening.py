@@ -1,0 +1,364 @@
+"""
+SIMPLE: SIMulation-based Policy Learning and Evaluation
+
+Copyright (c) 2025 Songlin Wei and Contributors
+Licensed under the terms in LICENSE file.
+
+CasADi trajectory optimization for the grasp-constrained MC70 opening.
+
+The problem: the right palm has already closed on the MC70's handle, and the handle is
+about to travel along a straight line as the door slides. Find the joint path that keeps
+the palm exactly on that line while staying inside the joint limits, keeping the torso
+near upright, and not folding the arm into the torso.
+
+Every numerical value in this module is carried over unchanged from the reference
+implementation this was ported from; the values were tuned against executed runs on the
+plant, not derived, so changing one silently would invalidate that evidence.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Sequence, Tuple
+
+import numpy as np
+
+from simple.planning.casadi_collision import (
+    add_self_collision_constraints,
+    default_sphere_config_path,
+    load_collision_spheres,
+)
+from simple.planning.casadi_kinematics import OpeningKinematics
+
+#: Right-hand closure the trajectories are collision-checked at, as a fraction of the
+#: full Inspire range. One definition on purpose, shared by the planner and the runtime,
+#: so a plan is never validated against a hand shape the robot does not adopt.
+GRASP_STRENGTH = 0.90
+
+#: The handle bar is vertical, so the closed fingers can pivot around it like a hinge and
+#: rotation about this axis is nearly free for the grasp, while the two perpendicular
+#: components pry the grip open. Expressed in the pelvis frame, which is exact as long as
+#: the pelvis stays upright -- it is welded upright here, so it does.
+HANDLE_BAR_AXIS_PELVIS = np.asarray((0.0, 0.0, 1.0))
+
+#: The skew-symmetric orientation residual vanishes again at 180 degrees, so large tool
+#: rotations are excluded with a hard bound rather than a cost.
+MAX_TOTAL_TOOL_ROTATION = 1.57
+
+#: In the Inspire palm frame the +Y axis follows the extended fingers, so the retreat that
+#: frees the handle travels along the tool frame's -Y column.
+RETREAT_TOOL_AXIS_COLUMN = 1
+
+#: The validated opening request. Every accepted reference run used these.
+OPENING_DISTANCE = 0.70
+#: How much further than the requested travel the palm path is planned for, to absorb the
+#: arm's steady-state tracking lag under the door's friction load.
+OPENING_OVERTRAVEL = 0.05
+OPENING_DURATION = 25.0
+OPENING_NODES = 39
+OPENING_MAX_JOINT_STEP = 0.12
+
+
+@dataclass(frozen=True)
+class OpeningPlan:
+    """A commanded joint trajectory paired with the door travel it should produce.
+
+    ``door_positions`` is what makes this an *opening* plan: the door displacement
+    expected at each waypoint. It is a **reference**, not a command -- the door is passive
+    and is moved by the grasped hand (see the task's execution notes).
+    """
+
+    times: np.ndarray
+    joint_names: Tuple[str, ...]
+    joint_positions: np.ndarray
+    door_positions: np.ndarray
+    maximum_position_error: float
+    maximum_orientation_error: float
+
+    def interpolate(self, time: float) -> np.ndarray:
+        """Joint command at ``time``, linearly between waypoints and clamped at the ends."""
+        clamped = float(np.clip(time, self.times[0], self.times[-1]))
+        return np.asarray(
+            [
+                np.interp(clamped, self.times, self.joint_positions[:, column])
+                for column in range(self.joint_positions.shape[1])
+            ],
+            dtype=float,
+        )
+
+    def door_reference(self, time: float) -> float:
+        """Expected door displacement at ``time``."""
+        clamped = float(np.clip(time, self.times[0], self.times[-1]))
+        return float(np.interp(clamped, self.times, self.door_positions))
+
+    @property
+    def duration(self) -> float:
+        return float(self.times[-1])
+
+
+def _skew_vector(relative):
+    """Axis times ``2 sin(angle)`` of a relative rotation, in the base frame."""
+    import casadi as ca
+
+    return ca.vertcat(
+        relative[2, 1] - relative[1, 2],
+        relative[0, 2] - relative[2, 0],
+        relative[1, 0] - relative[0, 1],
+    )
+
+
+def _validate_start(kinematics: OpeningKinematics, initial_position: np.ndarray) -> np.ndarray:
+    """Check the start configuration is inside the task joint box, and return it.
+
+    Node 0 is an observed initial condition, not a decision, so it is held to the raw task
+    bounds; the safety margin is an interior band the optimizer must plan within from node
+    1 onward. Requiring the measurement to already sit inside the margin would reject
+    states the robot legitimately holds -- the compliant waist settles a few degrees off
+    zero while the arm holds the handle.
+
+    A start outside the raw box is a genuine error: the node-0 equality and the node-0
+    bound would contradict and the solver could only report an infeasible problem. Name
+    the offending joints instead.
+    """
+    initial_position = np.asarray(initial_position, dtype=float)
+    if initial_position.shape != (len(kinematics.joint_names),):
+        raise ValueError("Initial configuration has the wrong shape")
+
+    outside = [
+        f"{name}: start={value:+.6f} rad, task bounds [{low:+.6f}, {high:+.6f}] "
+        f"(outside by {max(low - value, value - high):+.6f} rad)"
+        for name, value, low, high in zip(
+            kinematics.joint_names, initial_position, kinematics.lower, kinematics.upper
+        )
+        if value < low or value > high
+    ]
+    if outside:
+        raise ValueError(
+            "Opening start configuration lies outside the robot's task joint bounds, so "
+            "the first node cannot satisfy both its start equality and the joint "
+            "limits:\n  " + "\n  ".join(outside)
+        )
+    return initial_position
+
+
+def _node_bounds(
+    kinematics: OpeningKinematics, node_index: int, joint_limit_margin: float
+) -> Tuple[np.ndarray, np.ndarray]:
+    """Raw task bounds for the measured start, tightened by the margin after it."""
+    if node_index == 0:
+        return kinematics.lower.copy(), kinematics.upper.copy()
+    lower = kinematics.lower + joint_limit_margin
+    upper = kinematics.upper - joint_limit_margin
+    if np.any(lower > upper):
+        inverted = [
+            name
+            for name, low, high in zip(kinematics.joint_names, lower, upper)
+            if low > high
+        ]
+        raise ValueError(
+            f"Joint-limit margin {joint_limit_margin} inverts the box for: {inverted}"
+        )
+    return lower, upper
+
+
+def _solve_cartesian_line(
+    kinematics: OpeningKinematics,
+    initial_position: np.ndarray,
+    *,
+    axis: np.ndarray,
+    travel: np.ndarray,
+    max_joint_step: float,
+    joint_limit_margin: float,
+    waist_yaw_weight: float,
+    waist_roll_weight: float,
+    waist_pitch_weight: float,
+    shoulder_motion_weight: float,
+    orientation_weight: float,
+    free_axis_weight: float,
+    free_axis_pelvis: np.ndarray | None,
+    collision_aware: bool,
+    self_collision_margin: float,
+    sphere_config_path: str | Path | None,
+) -> Tuple[np.ndarray, float, float]:
+    """Optimize a path whose tool frame slides along ``axis`` by ``travel``.
+
+    The tool *position* follows the handle exactly, as a hard equality at every node
+    after the first. The *orientation* implied by ``initial_position`` is kept through
+    soft quadratic costs instead, so the optimizer may trade palm rotation against
+    unnatural wrist articulation. The rotation component about ``free_axis_pelvis`` -- the
+    handle bar, which the closed fingers can pivot around -- is penalized by the smaller
+    ``free_axis_weight``, while the two grip-prying components keep ``orientation_weight``.
+    """
+    import casadi as ca
+
+    initial_fk = kinematics.forward(q=initial_position)
+    initial_tool_position = np.asarray(initial_fk["position"]).reshape(3)
+    initial_tool_rotation = np.asarray(initial_fk["rotation"])
+    reference_rotation = ca.DM(initial_tool_rotation)
+
+    opti = ca.Opti()
+    q = opti.variable(len(kinematics.joint_names), len(travel))
+    spheres_by_link = (
+        load_collision_spheres(sphere_config_path) if collision_aware else None
+    )
+    opti.subject_to(q[:, 0] == ca.DM(initial_position))
+
+    free_axis_tool: np.ndarray | None = None
+    if free_axis_pelvis is not None:
+        free_axis_tool = initial_tool_rotation.T @ np.asarray(free_axis_pelvis, dtype=float)
+        free_axis_tool = free_axis_tool / np.linalg.norm(free_axis_tool)
+
+    orientation_cost = ca.MX(0.0)
+    free_axis_cost = ca.MX(0.0)
+    for index, offset in enumerate(travel):
+        state = kinematics.forward(q=q[:, index])
+        target_position = initial_tool_position + offset * axis
+        if index > 0:
+            # At index zero the pose is already implied by the full joint-state equality
+            # and would overconstrain the problem.
+            opti.subject_to(state["position"] == ca.DM(target_position))
+            relative = reference_rotation.T @ state["rotation"]
+            residual = _skew_vector(relative)
+            # trace = 1 + 2 cos(angle); keep the total rotation away from the 180-degree
+            # blind spot of the skew residual.
+            opti.subject_to(ca.trace(relative) >= 1.0 + 2.0 * np.cos(MAX_TOTAL_TOOL_ROTATION))
+            if free_axis_tool is None:
+                orientation_cost = orientation_cost + ca.sumsqr(residual)
+            else:
+                parallel = ca.dot(ca.DM(free_axis_tool), residual)
+                orientation_cost = orientation_cost + ca.sumsqr(residual) - parallel**2
+                free_axis_cost = free_axis_cost + parallel**2
+
+        lower, upper = _node_bounds(kinematics, index, joint_limit_margin)
+        opti.subject_to(opti.bounded(ca.DM(lower), q[:, index], ca.DM(upper)))
+
+        if spheres_by_link is not None:
+            add_self_collision_constraints(
+                opti, q[:, index], kinematics, spheres_by_link, margin=self_collision_margin
+            )
+
+    delta = q[:, 1:] - q[:, :-1]
+    opti.subject_to(opti.bounded(-max_joint_step, delta, max_joint_step))
+    acceleration = delta[:, 1:] - delta[:, :-1]
+
+    waist_yaw_index = kinematics.joint_names.index("waist_yaw_joint")
+    waist_roll_index = kinematics.joint_names.index("waist_roll_joint")
+    waist_pitch_index = kinematics.joint_names.index("waist_pitch_joint")
+    motion_weights = np.ones(len(kinematics.joint_names), dtype=float)
+    for joint_name in (
+        "right_shoulder_pitch_joint",
+        "right_shoulder_roll_joint",
+        "right_shoulder_yaw_joint",
+    ):
+        motion_weights[kinematics.joint_names.index(joint_name)] = shoulder_motion_weight
+    weighted_delta = ca.diag(ca.DM(np.sqrt(motion_weights))) @ delta
+    weighted_acceleration = ca.diag(ca.DM(np.sqrt(motion_weights))) @ acceleration
+
+    opti.minimize(
+        ca.sumsqr(weighted_delta)
+        + 0.1 * ca.sumsqr(weighted_acceleration)
+        + waist_yaw_weight * ca.sumsqr(q[waist_yaw_index, :])
+        + waist_roll_weight * ca.sumsqr(q[waist_roll_index, :])
+        + waist_pitch_weight * ca.sumsqr(q[waist_pitch_index, :])
+        + orientation_weight * orientation_cost
+        + free_axis_weight * free_axis_cost
+    )
+    opti.set_initial(q, np.tile(initial_position[:, None], (1, len(travel))))
+    opti.solver(
+        "ipopt",
+        {"expand": True, "print_time": False},
+        {"max_iter": 1000, "tol": 1e-7, "print_level": 0, "sb": "yes"},
+    )
+    solution = opti.solve()
+    joint_positions = np.asarray(solution.value(q), dtype=float).T
+
+    maximum_position_error = 0.0
+    maximum_orientation_error = 0.0
+    for joint_position, offset in zip(joint_positions, travel):
+        state = kinematics.forward(q=joint_position)
+        position = np.asarray(state["position"]).reshape(3)
+        rotation = np.asarray(state["rotation"])
+        target = initial_tool_position + offset * axis
+        maximum_position_error = max(
+            maximum_position_error, float(np.linalg.norm(position - target))
+        )
+        cosine = np.clip((np.trace(initial_tool_rotation.T @ rotation) - 1.0) / 2.0, -1.0, 1.0)
+        maximum_orientation_error = max(maximum_orientation_error, float(np.arccos(cosine)))
+
+    return joint_positions, maximum_position_error, maximum_orientation_error
+
+
+def plan_opening(
+    kinematics: OpeningKinematics,
+    initial_position: np.ndarray,
+    *,
+    opening_axis: Sequence[float],
+    distance: float = OPENING_DISTANCE,
+    duration: float = OPENING_DURATION,
+    nodes: int = OPENING_NODES,
+    max_joint_step: float = OPENING_MAX_JOINT_STEP,
+    joint_limit_margin: float = 0.01,
+    waist_yaw_weight: float = 0.1,
+    waist_roll_weight: float = 5.0,
+    waist_pitch_weight: float = 5.0,
+    shoulder_motion_weight: float = 0.25,
+    orientation_weight: float = 5.0,
+    free_axis_weight: float = 0.1,
+    free_axis_pelvis: np.ndarray | None = HANDLE_BAR_AXIS_PELVIS,
+    collision_aware: bool = True,
+    self_collision_margin: float = 0.04,
+    sphere_config_path: str | Path | None = None,
+) -> OpeningPlan:
+    """Optimize an exact-pose path that follows the sliding handle.
+
+    ``opening_axis`` is the door's travel direction **in the pelvis frame**; read it from
+    the live scene rather than assuming a nominal placement.
+    """
+    if distance <= 0.0 or duration <= 0.0 or max_joint_step <= 0.0:
+        raise ValueError("Line distance, duration, and joint step must be positive")
+    if joint_limit_margin < 0.0:
+        raise ValueError("Joint-limit margin cannot be negative")
+    if min(waist_yaw_weight, waist_roll_weight, waist_pitch_weight) < 0.0:
+        raise ValueError("Waist posture weights cannot be negative")
+    if min(shoulder_motion_weight, orientation_weight, free_axis_weight) < 0.0:
+        raise ValueError("Motion, orientation and free-axis weights cannot be negative")
+    if self_collision_margin < 0.0:
+        raise ValueError("Self-collision margin cannot be negative")
+    if nodes < 3:
+        raise ValueError("Cartesian-line optimization needs at least three nodes")
+
+    initial_position = _validate_start(kinematics, initial_position)
+    axis = np.asarray(opening_axis, dtype=float)
+    norm = float(np.linalg.norm(axis))
+    if norm == 0.0:
+        raise ValueError("Degenerate opening axis")
+    axis = axis / norm
+
+    door_positions = np.linspace(0.0, distance, nodes)
+    joint_positions, maximum_position_error, maximum_orientation_error = _solve_cartesian_line(
+        kinematics,
+        initial_position,
+        axis=axis,
+        travel=door_positions,
+        max_joint_step=max_joint_step,
+        joint_limit_margin=joint_limit_margin,
+        waist_yaw_weight=waist_yaw_weight,
+        waist_roll_weight=waist_roll_weight,
+        waist_pitch_weight=waist_pitch_weight,
+        shoulder_motion_weight=shoulder_motion_weight,
+        orientation_weight=orientation_weight,
+        free_axis_weight=free_axis_weight,
+        free_axis_pelvis=free_axis_pelvis,
+        collision_aware=collision_aware,
+        self_collision_margin=self_collision_margin,
+        sphere_config_path=sphere_config_path or default_sphere_config_path(),
+    )
+    return OpeningPlan(
+        times=np.linspace(0.0, duration, nodes),
+        joint_names=kinematics.joint_names,
+        joint_positions=joint_positions,
+        door_positions=door_positions,
+        maximum_position_error=maximum_position_error,
+        maximum_orientation_error=maximum_orientation_error,
+    )

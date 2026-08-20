@@ -7,11 +7,14 @@ Licensed under the terms in LICENSE file.
 
 from __future__ import annotations
 from typing import TYPE_CHECKING
+import os
 import time
 
 if TYPE_CHECKING:
     from simple.engines.isaacsim import IsaacSimSimulator
+    from simple.engines.genesis import GenesisSimulator
     from simple.engines.mujoco import MujocoSimulator
+    from simple.core.simulator import Simulator
     from simple.core.task import Task
 
 import gymnasium as gym
@@ -29,7 +32,21 @@ def _preload_native_runtime() -> None:
 
 class BaseDualSim(gym.Env):
     """
-    Base class for environments that can run in both Mujoco and Isaac Sim.
+    Base class for environments that pair MuJoCo physics with a visual backend.
+
+    Supported ``sim_mode`` values:
+
+    ``mujoco``
+        MuJoCo only: physics and rendering.
+    ``mujoco_isaac``
+        MuJoCo physics, Isaac Sim rendering (state-synchronized every step).
+    ``mujoco_genesis``
+        MuJoCo physics, Genesis rendering (state-synchronized every step).
+        Genesis never advances its own dynamics -- see
+        :class:`simple.engines.genesis.GenesisSimulator`.
+
+    In every mode MuJoCo remains the single physics authority; the visual backend
+    (:attr:`visual_sim`) is overwritten from the MuJoCo state before rendering.
     """
 
     task: Task
@@ -37,6 +54,7 @@ class BaseDualSim(gym.Env):
     
     mujoco: MujocoSimulator
     isaac: IsaacSimSimulator | None
+    genesis: GenesisSimulator | None
     
 
     def __init__(
@@ -50,6 +68,10 @@ class BaseDualSim(gym.Env):
     ) -> None:
         self.headless = headless
         self.webrtc = webrtc
+        # Genesis-only knob; popped so it is never forwarded to the task constructor.
+        genesis_renderer = kwargs.pop(
+            "genesis_renderer", os.environ.get("SIMPLE_GENESIS_RENDERER", "raster")
+        )
         if "isaac" in sim_mode:
             if not _ISAAC_LOADED:
                 self._init_isaac(headless, webrtc)
@@ -67,9 +89,23 @@ class BaseDualSim(gym.Env):
             self.isaac = IsaacSimSimulator(self.task, headless=headless)
         else:
             self.isaac = None
+
+        if "genesis" in self.sim_mode:
+            assert self.isaac is None, (
+                f"sim_mode '{self.sim_mode}' would run two rendering backends at once; "
+                "use either mujoco_isaac or mujoco_genesis"
+            )
+            # Imported lazily: genesis is an optional dependency.
+            from simple.engines.genesis import GenesisSimulator
+            self.genesis = GenesisSimulator(
+                self.task, headless=headless, renderer=genesis_renderer
+            )
+        else:
+            self.genesis = None
         
         from simple.engines import MujocoSimulator
-        self.mujoco = MujocoSimulator(self.task, headless=("isaac" in self.sim_mode) or headless)
+        # The MuJoCo viewer is only useful when MuJoCo also owns the visuals.
+        self.mujoco = MujocoSimulator(self.task, headless=self.visual_sim is not None or headless)
         self.task = TaskRegistry.make(task, *args, **kwargs) if isinstance(task, str) else task
         
         self.action_space = self.task.action_space
@@ -113,6 +149,16 @@ class BaseDualSim(gym.Env):
     @property
     def simulation_app(self):
         return _SIMULATION_APP
+
+    @property
+    def visual_sim(self) -> "Simulator | None":
+        """The rendering backend, if any (Isaac Sim or Genesis).
+
+        Both expose the same ``update_layout() / step(mujoco_sim) / render()`` surface,
+        so environments can drive either one without branching on ``sim_mode``.
+        ``None`` means MuJoCo renders the observations itself.
+        """
+        return self.isaac if self.isaac is not None else self.genesis
     
     def spin(self, timeout=100): # spin isaac for a while, easy for debugging
         start = time.monotonic()
@@ -128,7 +174,11 @@ class BaseDualSim(gym.Env):
                 break
     
     def close(self):
+        # MuJoCo owns its own GL contexts; close it before tearing down the visual
+        # backend so the two renderers do not free each other's EGL context.
         self.mujoco.close()
+        if self.genesis is not None:
+            self.genesis.close()
         if _ISAAC_LOADED:
             assert self.isaac is not None
             while (

@@ -36,7 +36,8 @@ class SonicLocoManipEnv(BaseDualSim):
         super().__init__(task, sim_mode, headless, sonic_config=sonic_config, *args, **kwargs)
         self.sonic_config = sonic_config
         
-        self.offscreen = "isaac" in sim_mode or headless
+        # A visual backend (Isaac Sim / Genesis) owns the observations: keep MuJoCo offscreen.
+        self.offscreen = self.visual_sim is not None or headless
         self.onscreen = not self.offscreen
 
         self.reward_lock = Lock()
@@ -139,10 +140,13 @@ class SonicLocoManipEnv(BaseDualSim):
 
         self.mujoco.step(render=False)
 
-        if self.isaac is not None:
-            self.isaac.reset()
-            self.isaac.update_layout()
-            self.isaac.step(self.mujoco)
+        visual_sim = self.visual_sim
+        if visual_sim is not None:
+            # The visual backend (Isaac Sim or Genesis) is rebuilt for the new layout and
+            # then overwritten with the MuJoCo state -- it never simulates on its own.
+            visual_sim.reset()
+            visual_sim.update_layout()
+            visual_sim.step(self.mujoco)
 
         self.control_decimal = int((1/self.mujoco.physics_dt) / self.task.render_hz)
         self.step_count = 0
@@ -153,6 +157,12 @@ class SonicLocoManipEnv(BaseDualSim):
         return obs, info
     
     def step(self, action):
+        visual_sim = self.visual_sim
+        # A pure renderer (Genesis) only needs the state of the frame that is actually
+        # consumed, so it is synchronized once after the control substeps instead of once
+        # per substep. Isaac Sim is stepped in lock-step as before: its step() also drives
+        # its world/replicator, so skipping intermediate calls would change its behavior.
+        sync_every_substep = visual_sim is not None and getattr(visual_sim, "requires_step_sync", True)
         for i in range(self.control_decimal):
             # self.check_fall()
             # with self._telemetry.timer("mujoco.apply_action"):
@@ -160,8 +170,11 @@ class SonicLocoManipEnv(BaseDualSim):
 
             # with self._telemetry.timer("mujoco.step"):
             self.mujoco.step(render=False) # FIXME  # only render on last step
-            if self.isaac:
-                self.isaac.step(self.mujoco)
+            if sync_every_substep:
+                visual_sim.step(self.mujoco)
+
+        if visual_sim is not None and not sync_every_substep:
+            visual_sim.step(self.mujoco)
         
         self.step_count += 1
         # with self._telemetry.timer("env._get_obs"):
@@ -199,24 +212,25 @@ class SonicLocoManipEnv(BaseDualSim):
         return self._render_frame()
 
     def _render_frame(self):
-        frame_mujoco = self.mujoco.render()
+        visual_sim = self.visual_sim
+        if visual_sim is None:
+            return self.mujoco.render()
 
-        if self.isaac:
-            frame_isaac = self.isaac.render()
-            if "debug" in self.task.metadata and self.task.metadata["debug"]:
-                # tile frame_mujoco and frame isaac together
-                frame_tiled = {}
-                for key, isaac_img in frame_isaac.items():
-                    mujoco_img = frame_mujoco[key]
-                    width = mujoco_img.shape[1]
-                    frame_tiled[key] = np.concatenate([
-                        isaac_img[:,:width//2,:],mujoco_img[:,width//2:,:] 
-                    ], axis=1)
-                return frame_tiled
-            else:
-                return frame_isaac
-        else:
-            return frame_mujoco
+        # Isaac Sim / Genesis render the observations; MuJoCo stays the physics source and
+        # is only rendered as well when the debug tiling actually consumes its frame.
+        frame_visual = visual_sim.render()
+        if not self.task.metadata.get("debug", False):
+            return frame_visual
+
+        frame_mujoco = self.mujoco.render()
+        frame_tiled = {}
+        for key, visual_img in frame_visual.items():
+            mujoco_img = frame_mujoco[key]
+            width = mujoco_img.shape[1]
+            frame_tiled[key] = np.concatenate([
+                visual_img[:,:width//2,:],mujoco_img[:,width//2:,:] 
+            ], axis=1)
+        return frame_tiled
 
     def close(self):
         if self.viewer is not None:

@@ -53,6 +53,16 @@ data/*
 !data/_download.py
 !.env.sample
 
+# The H2 + Inspire robot and the MC70 machine are vendored, not downloaded: SIMPLE is
+# their authoritative home, so those subtrees are tracked here rather than ignored with
+# the rest of data/.
+!data/robots/
+data/robots/*
+!data/robots/h2_inspire/
+!data/assets/
+data/assets/*
+!data/assets/mc70/
+
 # Sphinx build artifacts
 docs/build/
 docs/source/api/
@@ -90,3 +100,6 @@ MUJOCO_LOG.TXT
 .claude/*
 .runtime-state/
 .robo-nix/
+
+# Nyx renderer scene-description cache (written next to the CWD at runtime)
+__nyx_cache__/

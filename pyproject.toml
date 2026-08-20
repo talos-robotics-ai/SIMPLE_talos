@@ -5,6 +5,8 @@ description = "SIMPLE: SIMulation-based Policy Learning & Evaluation"
 readme = "README.md"
 requires-python = "==3.10.*"
 dependencies = [
+    # Trajectory optimization for the H2 MC70 door-opening task.
+    "casadi>=3.7,<3.8",
     "dm-control==1.0.21",
     "isaacsim[all,extscache]==4.5.0",
     "mujoco==3.3.6",
@@ -23,6 +25,13 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+# Optional visual backend for `--sim-mode=mujoco_genesis`. Users of the `mujoco` and
+# `mujoco_isaac` modes never import genesis, so this stays out of the default install.
+# NOTE: genesis-world warns on torch<2.8 (SIMPLE pins torch==2.7.0); rendering works, so
+# the mode is usable in the standard SIMPLE environment.
+genesis = [
+    "genesis-world>=1.3.3,<2",
+]
 rlds = [
     "dm-env>=1.6",
     "envlogger[tfds]>=1.2",
