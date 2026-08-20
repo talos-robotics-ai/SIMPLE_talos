@@ -38,6 +38,9 @@ differ.
 
 ```bash
 uv pip install gs-nyx gs-nyx-plugin      # optional, Nyx only
+# Tested pair: gs-nyx==0.1.5 with gs-nyx-plugin==0.1.6. Pinning the plugin to 0.1.5
+# against gs-nyx 0.1.5 fails at scene build: the plugin sets `CameraAsset.fovY`,
+# which that gs-nyx build does not expose. Unpinned resolution picks 0.1.6 and works.
 
 MUJOCO_GL=egl python -m simple.cli.datagen simple/G1WholebodyBendPickMP-v0 \
   --sim-mode=mujoco_genesis --genesis-renderer=nyx --headless --no-webrtc \
@@ -64,7 +67,7 @@ refresh `read()` returns its cache.
 
 ### TEMPORARY NYX COMPATIBILITY WORKAROUND
 
-`gs-nyx-plugin` 0.1.5 uploads per-frame transforms from `scene.rigid_solver.dyn_state.vgeoms`
+`gs-nyx-plugin` (checked through 0.1.6) uploads per-frame transforms from `scene.rigid_solver.dyn_state.vgeoms`
 and treats only `RigidEntity` instances as exportable. A kinematic scene therefore hands it
 a one-row transform buffer for N visual geoms and the native renderer **segfaults**. Until
 the plugin reads the kinematic solver, `renderer="nyx"` builds `gs.materials.Rigid()`

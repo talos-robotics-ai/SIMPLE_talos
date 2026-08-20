@@ -43,6 +43,8 @@ from simple.dr.manager import DRManager
 from simple.planning.casadi_kinematics import OPENING_CHAIN
 from simple.planning.h2_door_opening import (
     GRASP_STRENGTH, OPENING_DISTANCE, OPENING_DURATION, OPENING_NODES, OPENING_OVERTRAVEL,
+    RETREAT_DISTANCE, RETREAT_DURATION, RETREAT_HANDOFF_EXTRA_MARGIN,
+    RETREAT_INITIAL_BOUND_TOLERANCE,
 )
 from simple.robots.h2_inspire import ACTUATED_JOINTS, CLOSED_HAND, H2Inspire, OPEN_HAND
 from simple.sensors.config import CameraCfg
@@ -90,6 +92,10 @@ PREGRASP_STIFFNESS_SCALE = 1.00
 GRASP_STIFFNESS_SCALE = 1.00
 OPENING_STIFFNESS_SCALE = 1.00
 
+
+#: Lower bound on the episode budget: the nominal lifecycle including cleanup is ~1200
+#: steps at 30 Hz. Immutable, unlike ``metadata``, which SIMPLE's Task base mutates in place.
+MIN_EPISODE_STEPS = 2200
 
 #: Cameras in a fixed, recorded order -- policy camera first, debug camera second.
 CAMERA_ORDER: Tuple[str, ...] = ("head", "external")
@@ -321,8 +327,17 @@ class DoorPhase(Enum):
     OPTIMIZE_OPENING = auto()
     EXECUTE_OPENING = auto()
     HOLD = auto()
-    SUCCESS = auto()
+    #: The physical goal is achieved and latched. Everything after this is cleanup.
+    DOOR_OPEN_SUCCESS = auto()
+    RELEASE = auto()
+    RETREAT = auto()
+    RETURN_HOME = auto()
+    COMPLETE = auto()
     FAILED = auto()
+
+
+#: Phases that run after the door is open. The episode is not over at success.
+CLEANUP_PHASES = (DoorPhase.RELEASE, DoorPhase.RETREAT, DoorPhase.RETURN_HOME)
 
 
 @dataclass(frozen=True)
@@ -352,6 +367,33 @@ class DoorTaskConfig:
     #: distance and the palm still executes the full path.
     opening_tolerance: float = 0.015
     hold_duration: float = 1.0
+
+    #: Cleanup. Releasing is grasp acquisition read backwards, so it reuses the grasp's own
+    #: ramp duration and contact threshold rather than inventing new numbers.
+    contact_loss_timeout: float = 0.3
+    retreat_distance: float = RETREAT_DISTANCE
+    retreat_duration: float = RETREAT_DURATION
+    home_duration: float = 4.0
+    #: Joint speed at or below which the return-home motion counts as settled, in rad/s
+    #: over the chain. The return trajectory finishes while the arm is still moving -- the
+    #: wrists are the softest joints on the robot (kp 4) and relax with a time constant of
+    #: seconds -- so ending the episode when the last waypoint was *commanded* would record
+    #: the least representative instant of the whole motion.
+    return_settle_velocity: float = 0.010
+    #: Per-phase deadlines, so no cleanup phase can hang the episode.
+    release_timeout: float = 8.0
+    retreat_timeout: float = 8.0
+    home_timeout: float = 15.0
+
+    @property
+    def release_duration(self) -> float:
+        """How long the hand takes to open again: the closing ramp, reused."""
+        return self.grasp_duration
+
+    @property
+    def return_settle_dwell(self) -> float:
+        """How long the return must stay slow to count as settled: the contact dwell."""
+        return self.contact_loss_timeout
 
     @property
     def success_threshold(self) -> float:
@@ -398,7 +440,7 @@ class H2OpenCNCDoorTask(Task):
         # with it off the simulator advances a fixed number of physics steps per render
         # step instead of deferring to a robot controller. Gravity stays on.
         "need_gravity": False,
-        "max_episode_steps": 1500,
+        "max_episode_steps": MIN_EPISODE_STEPS,
         "success_criteria": 0.5,
     }
 
@@ -444,14 +486,16 @@ class H2OpenCNCDoorTask(Task):
         super().__init__(dr=dr if dr is not None else DRManager(dr_level or 0),
                          split=split, render_hz=render_hz, dr_level=dr_level,
                          physics_dt=physics_dt)
-        # The nominal lifecycle is fixed by physics (~33 s at 30 Hz, so ~1000 steps), and a
-        # generic caller default -- the datagen CLI's is 1000 -- does not know that. The
-        # declared value is therefore a floor: a caller may lengthen an episode, but not
-        # cut a valid nominal one short.
+        # The nominal lifecycle is fixed by physics (~40 s at 30 Hz with the cleanup, so
+        # ~1200 steps), and a generic caller default -- the datagen CLI's is 1000 -- does
+        # not know that. The declared value is a floor: a caller may lengthen an episode,
+        # but not cut a valid nominal one short.
+        #
+        # The floor is a module constant, not ``type(self).metadata[...]``: ``Task.__init__``
+        # updates ``self.metadata``, which *is* the class dict, so reading the floor back
+        # from it returns whatever the last caller wrote rather than what this task declares.
         if max_episode_steps is not None:
-            self.metadata["max_episode_steps"] = max(
-                int(max_episode_steps), int(type(self).metadata["max_episode_steps"])
-            )
+            self.metadata["max_episode_steps"] = max(int(max_episode_steps), MIN_EPISODE_STEPS)
         self.seed = seed
         self.dr_sample = DoorTaskDR()
         #: Filled by the controller as the episode ends; recorded in ``state_dict``.
@@ -625,7 +669,7 @@ class H2OpenCNCDoorTask(Task):
         because the recorder keeps an episode only when its final reward is high.
         """
         info = info or {}
-        if not info.get("success", False):
+        if not (info.get("door_open_success") and info.get("episode_complete")):
             return False
         demo = info.get("demo") or {}
         return bool(demo.get("valid", False)) if demo else False
@@ -723,6 +767,27 @@ class H2DoorOpeningController:
         self.metrics: Dict[str, Any] = {}
         self._pull_samples: List[Dict[str, float]] = []
         self.grasp_quality: Dict[str, Any] = {}
+        #: Latched: once the door passes the threshold it stays passed, even if the
+        #: passive door settles slightly after the hand lets go.
+        self.door_open_success = False
+        self.door_position_at_success = 0.0
+        #: Furthest the door ever reached. The hand withdraws while the fingers are still
+        #: opening, so the door is dragged back a little before it is free; the peak is
+        #: what the opening achieved, the final value is where the passive door settled.
+        self.door_position_peak = 0.0
+        self.door_position_after_release = 0.0
+        self.retreat_plan = None
+        self.retreat_started_time: float | None = None
+        self.retreat_failure = ""
+        self.home_target: np.ndarray | None = None
+        self.home_started_time: float | None = None
+        self.home_failure = ""
+        self.cleanup_success = False
+        self._release_started_time: float | None = None
+        self._contact_lost_since: float | None = None
+        self._settled_since: float | None = None
+        self._cleanup_contacts: List[str] = []
+        self._cleanup_tracking: List[float] = []
         self.pregrasp_report: Dict[str, Any] = {}
         # cuRobo's own seed is a *constant* at every DR level, not the episode seed. Two
         # reasons: the solver is built once per process, so an episode-dependent seed would
@@ -1446,7 +1511,7 @@ class H2DoorOpeningController:
                   f"at t={float(self.data.time):.2f}s door={self.door_position:.4f} m")
         self.phase = phase
         self.phase_started = float(self.data.time)
-        if phase in (DoorPhase.SUCCESS, DoorPhase.FAILED):
+        if phase in (DoorPhase.COMPLETE, DoorPhase.FAILED):
             self.task.last_quality.clear()
             self.task.last_quality.update({
                 "demo": self.demo_validity(),
@@ -1462,6 +1527,15 @@ class H2DoorOpeningController:
             self._apply_stiffness(OPENING_STIFFNESS_SCALE)
             self._opening_started = True
             self._opening_started_time = float(self.data.time)
+        elif phase is DoorPhase.RELEASE:
+            # One clock for the retreat, started here and never restarted, so the plan does
+            # not jump back to its first waypoint at the RELEASE -> RETREAT boundary.
+            self._release_started_time = float(self.data.time)
+            self.retreat_started_time = float(self.data.time)
+            self._contact_lost_since = None
+        elif phase is DoorPhase.RETURN_HOME:
+            self.home_started_time = float(self.data.time)
+            self._settled_since = None
 
     def _elapsed(self) -> float:
         return float(self.data.time) - self.phase_started
@@ -1583,14 +1657,34 @@ class H2DoorOpeningController:
             self._command_chain(self.opening_plan.interpolate(self.opening_plan.duration))
             self._command_right_hand(hand_closure_targets(self.config.grasp_strength))
             if self._elapsed() >= self.config.hold_duration:
-                if self.door_position >= self.config.success_threshold:
-                    self._enter(DoorPhase.SUCCESS)
+                if self.door_open_success:
+                    self._enter(DoorPhase.DOOR_OPEN_SUCCESS)
                 else:
                     self.failure_reason = (
                         f"door reached {self.door_position:.4f} m, "
                         f"need {self.config.success_threshold:.4f} m"
                     )
                     self._enter(DoorPhase.FAILED)
+
+        elif self.phase is DoorPhase.DOOR_OPEN_SUCCESS:
+            # A latching point, not a resting one: hold the opening command for one step
+            # while the retreat is planned, then start letting go.
+            assert self.opening_plan is not None
+            self._command_chain(self.opening_plan.interpolate(self.opening_plan.duration))
+            self._command_right_hand(hand_closure_targets(self.config.grasp_strength))
+            self.plan_retreat()
+            self._enter(DoorPhase.RELEASE if self.retreat_plan is not None else DoorPhase.FAILED)
+
+        elif self.phase in CLEANUP_PHASES:
+            self._cleanup_substep(now)
+
+        # The physical goal latches the first time it is reached and is never revoked: the
+        # passive door may settle a little once the hand lets go, and that must not undo a
+        # door the robot demonstrably opened.
+        self.door_position_peak = max(self.door_position_peak, self.door_position)
+        if not self.door_open_success and self.door_position >= self.config.success_threshold:
+            self.door_open_success = True
+            self.door_position_at_success = self.door_position
 
         # The door is passive. Before the opening it is pinned shut so the approaching and
         # closing hand cannot nudge it; afterwards nothing writes it and it moves only
@@ -1662,8 +1756,12 @@ class H2DoorOpeningController:
         """
         metrics = self.execution_metrics()
         reasons = []
-        if not self.success:
-            reasons.append(f"task not successful ({self.phase.name})")
+        if not self.door_open_success:
+            reasons.append(f"door never opened ({self.phase.name})")
+        if not self.cleanup_success:
+            reasons.append(f"cleanup did not complete ({self.phase.name})")
+        if self._cleanup_contacts:
+            reasons.append(f"{len(self._cleanup_contacts)} unexpected cleanup contacts")
         if not self.solver_success:
             reasons.append("solver failed")
         if not metrics:
@@ -1681,17 +1779,251 @@ class H2DoorOpeningController:
                 )
             if metrics["penetration_worst"] < -DEMO_MAX_PENETRATION:
                 reasons.append(f"penetration {metrics['penetration_worst'] * 1e3:.1f} mm")
-        return {"valid": not reasons, "reasons": reasons, **metrics}
+        cleanup = {
+            "release": self.metrics.get("release", {}),
+            "retreat": self.metrics.get("retreat", {}),
+            "home": self.metrics.get("home", {}),
+            "max_cleanup_tracking_error": (
+                float(np.max(self._cleanup_tracking)) if self._cleanup_tracking else 0.0
+            ),
+            "unexpected_cleanup_contacts": sorted(set(self._cleanup_contacts)),
+            "door_position_at_success": self.door_position_at_success,
+            "door_position_peak": self.door_position_peak,
+            "door_position_after_release": self.door_position_after_release,
+            "final_door_position": self.door_position,
+            "cleanup_success": self.cleanup_success,
+            "episode_complete": self.episode_complete,
+        }
+        return {"valid": not reasons, "reasons": reasons, **metrics, "cleanup": cleanup}
+
+    # -- cleanup: release, retreat, return home ---------------------------------------
+
+    def plan_retreat(self) -> None:
+        """Plan the palm withdrawal, on entry to the cleanup.
+
+        Planned here rather than at RETREAT because the body withdraws *during* the
+        release: the two phases advance one plan on one clock, so the fingers open while
+        the palm is already backing off the bar. Without it the fingers would open against
+        a bar the palm never leaves, which is the failure the phase exists to avoid.
+        """
+        from simple.planning.h2_door_opening import plan_retreat
+
+        chain = self._read_chain()
+        clip = self._homing_limit_clip()
+        extra = np.asarray(
+            [RETREAT_HANDOFF_EXTRA_MARGIN.get(name, 0.0) for name in OPENING_CHAIN], dtype=float
+        )
+        tolerance = np.full(len(OPENING_CHAIN), RETREAT_INITIAL_BOUND_TOLERANCE)
+        started = time.perf_counter()
+        try:
+            self.retreat_plan = plan_retreat(
+                self.kinematics, chain,
+                distance=self.config.retreat_distance,
+                duration=self.config.retreat_duration,
+                handoff_clip=clip,
+                initial_bound_tolerance=tolerance,
+                handoff_extra_margin=extra,
+            )
+            self.metrics["retreat"] = {
+                "planner": "casadi_cartesian_line",
+                "solve_time": time.perf_counter() - started,
+                "distance": self.config.retreat_distance,
+                "axis": [float(v) for v in self.retreat_plan.axis],
+                "position_error": self.retreat_plan.maximum_position_error,
+                "orientation_error": self.retreat_plan.maximum_orientation_error,
+                "handoff_clip": clip,
+                "success": True,
+            }
+        except (RuntimeError, ValueError) as exc:
+            self.retreat_plan = None
+            self.retreat_failure = str(exc).splitlines()[0]
+            self.metrics["retreat"] = {"solve_time": time.perf_counter() - started,
+                                       "success": False, "failure": self.retreat_failure}
+            self.failure_reason = f"retreat planning failed: {self.retreat_failure}"
+
+    def _homing_limit_clip(self) -> float:
+        """cuRobo's ``position_limit_clip``, read from the robot's own committed config.
+
+        The retreat's end state is the *start* the next planner is handed, and a start
+        within this distance of a joint limit is refused before planning begins -- a state
+        can be physically legal, pass dense validation, and still be rejected. Planning the
+        retreat inside the clip is what makes the handoff work.
+        """
+        try:
+            kinematics = H2Inspire.curobo_robot_cfg()["kinematics"]
+            return float(kinematics["cspace"]["position_limit_clip"])
+        except (KeyError, TypeError, OSError):
+            return 0.05
+
+    def _release_progress(self, now: float) -> float:
+        if self._release_started_time is None:
+            return 0.0
+        return min((now - self._release_started_time) / self.config.release_duration, 1.0)
+
+    def _cleanup_substep(self, now: float) -> None:
+        """One physics step of RELEASE / RETREAT / RETURN_HOME.
+
+        The retreat plan is advanced on a single clock across RELEASE and RETREAT, so the
+        withdrawal does not restart at the phase boundary.
+        """
+        assert self.retreat_plan is not None or self.phase is DoorPhase.RETURN_HOME
+
+        if self.phase in (DoorPhase.RELEASE, DoorPhase.RETREAT):
+            assert self.retreat_started_time is not None
+            command_time = min(now - self.retreat_started_time, self.retreat_plan.duration)
+            self._command_chain(self.retreat_plan.interpolate(command_time))
+            # Release is a factor on the closure the grasp holds, not a decrease of it: at
+            # progress 1.0 this is exactly the open hand.
+            progress = self._release_progress(now)
+            self._command_right_hand(
+                hand_closure_targets(self.config.grasp_strength * (1.0 - progress))
+            )
+        else:
+            assert self.home_started_time is not None and self.home_target is not None
+            blend = min((now - self.home_started_time) / self.config.home_duration, 1.0)
+            self._command_chain((1.0 - blend) * self._home_start + blend * self.home_target)
+            self._command_right_hand(OPEN_HAND)
+
+        self._sample_cleanup()
+        self._advance_cleanup(now)
+
+    def _advance_cleanup(self, now: float) -> None:
+        detail = self.hand_contact_detail()
+        elapsed = self._elapsed()
+
+        if self.phase is DoorPhase.RELEASE:
+            # The dwell may not start before the hand has finished opening: contacts clear
+            # transiently part way through the ramp and come back, and crediting that would
+            # let the retreat begin from a hand that is still closing.
+            if self._release_progress(now) < 1.0:
+                self._contact_lost_since = None
+            elif detail["contacts"] < self.config.minimum_grasp_contacts:
+                if self._contact_lost_since is None:
+                    self._contact_lost_since = now
+            else:
+                self._contact_lost_since = None
+
+            if (self._contact_lost_since is not None
+                    and now - self._contact_lost_since >= self.config.contact_loss_timeout):
+                self.door_position_after_release = self.door_position
+                self.metrics["release"] = {
+                    "duration": elapsed,
+                    "contacts_at_end": detail["contacts"],
+                    "digits_at_end": len(detail["digits"]),
+                    "door_after_release": self.door_position_after_release,
+                }
+                self._enter(DoorPhase.RETREAT)
+            elif elapsed >= self.config.release_timeout:
+                self.failure_reason = (
+                    f"hand failed to release the handle "
+                    f"({detail['contacts']} contacts still on the door)"
+                )
+                self._enter(DoorPhase.FAILED)
+
+        elif self.phase is DoorPhase.RETREAT:
+            assert self.retreat_started_time is not None
+            complete = (now - self.retreat_started_time) >= self.retreat_plan.duration
+            if complete:
+                self.metrics["retreat"]["tracking_error"] = self._retreat_tracking_error()
+                self.metrics["retreat"]["palm_handle_distance"] = self.palm_handle_error()
+                self._home_start = self._read_chain()
+                self.home_target = self._approach_start.copy()
+                self.metrics["home"] = {"planner": "validated_joint_blend",
+                                        "duration": self.config.home_duration}
+                self._enter(DoorPhase.RETURN_HOME)
+            elif elapsed >= self.config.retreat_timeout:
+                self.failure_reason = "retreat timed out"
+                self._enter(DoorPhase.FAILED)
+
+        elif self.phase is DoorPhase.RETURN_HOME:
+            assert self.home_started_time is not None
+            commanded = (now - self.home_started_time) >= self.config.home_duration
+            speed = float(np.max(np.abs(
+                [self.data.joint(name).qvel[0] for name in OPENING_CHAIN]
+            )))
+            if not commanded:
+                self._settled_since = None
+            elif speed <= self.config.return_settle_velocity:
+                if self._settled_since is None:
+                    self._settled_since = now
+            else:
+                self._settled_since = None
+
+            if (self._settled_since is not None
+                    and now - self._settled_since >= self.config.return_settle_dwell):
+                self.metrics["home"].update({
+                    "tracking_error": float(np.max(np.abs(self.home_target - self._read_chain()))),
+                    "settle_velocity": speed, "success": True,
+                })
+                self.cleanup_success = True
+                self._enter(DoorPhase.COMPLETE)
+            elif elapsed >= self.config.home_timeout:
+                self.metrics.setdefault("home", {})["success"] = False
+                self.failure_reason = (
+                    "return home timed out"
+                    if commanded else "return-home trajectory never finished"
+                )
+                self._enter(DoorPhase.FAILED)
+
+    def _sample_cleanup(self) -> None:
+        """Track tracking error and any contact the cleanup should not be making."""
+        import mujoco
+
+        self._cleanup_tracking.append(self._cleanup_tracking_error())
+        for index in range(self.data.ncon):
+            contact = self.data.contact[index]
+            if contact.dist >= -1e-3:
+                continue
+            names = [
+                mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY,
+                                  int(self.model.geom_bodyid[geom]))
+                for geom in (contact.geom1, contact.geom2)
+            ]
+            if any(name is None for name in names):
+                continue
+            # Fingers grazing the door during release are expected; anything touching the
+            # machine body, and any non-hand link on the door, is not.
+            if STATIC_BODY in names:
+                self._cleanup_contacts.append(f"{names[0]} <-> {names[1]}")
+            elif DOOR_BODY in names:
+                other = names[1] if names[0] == DOOR_BODY else names[0]
+                if not (other.startswith(self._finger_body_prefixes)
+                        or other in self._palm_bodies):
+                    self._cleanup_contacts.append(f"{other} <-> {DOOR_BODY}")
+
+    def _cleanup_tracking_error(self) -> float:
+        if self.phase in (DoorPhase.RELEASE, DoorPhase.RETREAT) and self.retreat_plan is not None:
+            command_time = min(float(self.data.time) - (self.retreat_started_time or 0.0),
+                               self.retreat_plan.duration)
+            commanded = self.retreat_plan.interpolate(command_time)
+        elif self.phase is DoorPhase.RETURN_HOME and self.home_target is not None:
+            blend = min((float(self.data.time) - (self.home_started_time or 0.0))
+                        / self.config.home_duration, 1.0)
+            commanded = (1.0 - blend) * self._home_start + blend * self.home_target
+        else:
+            return 0.0
+        return float(np.max(np.abs(commanded - self._read_chain())))
+
+    def _retreat_tracking_error(self) -> float:
+        assert self.retreat_plan is not None
+        return float(np.max(np.abs(
+            self.retreat_plan.joint_positions[-1] - self._read_chain()
+        )))
 
     # -- reporting ---------------------------------------------------------------------
 
     @property
     def done(self) -> bool:
-        return self.phase in (DoorPhase.SUCCESS, DoorPhase.FAILED)
+        return self.phase in (DoorPhase.COMPLETE, DoorPhase.FAILED)
 
     @property
     def success(self) -> bool:
-        return self.phase is DoorPhase.SUCCESS
+        """The physical goal, latched. Independent of whether the cleanup then worked."""
+        return self.door_open_success
+
+    @property
+    def episode_complete(self) -> bool:
+        return self.phase is DoorPhase.COMPLETE
 
     def tracking_error(self) -> float:
         """Worst joint error between the commanded chain and the measured one, radians."""
@@ -1734,6 +2066,13 @@ class H2DoorOpeningController:
             "grasp_contacts": self.grasp_contact_count(),
             "tracking_error": self.tracking_error(),
             "success": self.success,
+            "door_open_success": self.door_open_success,
+            "door_position_at_success": self.door_position_at_success,
+            "door_position_peak": self.door_position_peak,
+            "door_position_after_release": self.door_position_after_release,
+            "final_door_position": self.door_position,
+            "cleanup_success": self.cleanup_success,
+            "episode_complete": self.episode_complete,
             "failure_reason": self.failure_reason,
             "dr": self.dr.to_dict(),
             "pregrasp": self.pregrasp_report,

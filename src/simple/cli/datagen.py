@@ -23,7 +23,9 @@ def main(
     genesis_renderer: Annotated[str, typer.Option(help="Genesis renderer for --sim-mode=mujoco_genesis: 'raster' or 'nyx'")] = "raster",
     headless: Annotated[bool, typer.Option()] = False,
     webrtc: Annotated[bool, typer.Option()] = True,  # Enable WebRTC streaming
-    max_episode_steps: Annotated[int, typer.Option()] = 1000,
+    max_episode_steps: Annotated[int, typer.Option(
+        help="0 (default) lets each task's own episode budget apply; a positive value "
+             "wraps the env in a Gymnasium TimeLimit of that many steps")] = 0,
     render_hz: Annotated[int, typer.Option()] = 30, # FIXME
     data_format: Annotated[str, typer.Option()] = "lerobot",
     save_dir: Annotated[str, typer.Option()] = "data/datagen",
@@ -45,10 +47,14 @@ def main(
         genesis_renderer=genesis_renderer,
         headless=headless,
         webrtc=webrtc,
-        max_episode_steps=max_episode_steps,
         render_hz=render_hz,
         dr_level=dr_level,
     )
+    # gym.make intercepts `max_episode_steps` itself and wraps the env in a TimeLimit, so
+    # passing a generic default here silently truncates any task whose nominal episode is
+    # longer than it. Only forward it when the caller actually asked for one.
+    if max_episode_steps > 0:
+        make_kwargs["max_episode_steps"] = max_episode_steps
     if "Sonic" in env_id or "Teleop" in env_id:
         from gear_sonic.utils.mujoco_sim.configs import SimLoopConfig
         sonic_config = SimLoopConfig().load_wbc_yaml()

@@ -151,7 +151,7 @@ def main(
         genesis_sim.close()
 
     failed = []
-    if controller.phase is not DoorPhase.SUCCESS:
+    if controller.phase is not DoorPhase.COMPLETE:
         failed.append(f"task did not succeed: {info['phase']} {info['failure_reason']}")
     if genesis_sim is not None:
         if worst["pos"] > position_tol:

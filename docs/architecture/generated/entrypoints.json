@@ -1,0 +1,1560 @@
+{
+ "console_scripts": {
+  "eval": "simple.cli.eval:typer_main",
+  "datagen": "simple.cli.datagen:typer_main",
+  "replay": "simple.cli.replay:typer_main",
+  "plan": "simple.cli.plan:typer_main",
+  "control": "simple.cli.control:typer_main",
+  "render": "simple.cli.render:typer_main",
+  "teleop-decoupled-wbc": "simple.cli.teleop_decoupled_wbc:typer_main",
+  "render-decoupled-wbc": "simple.cli.render_decoupled_wbc:typer_main",
+  "replay-decoupled-wbc": "simple.cli.replay_decoupled_wbc:typer_main",
+  "eval-decoupled-wbc": "simple.cli.eval_decoupled_wbc:typer_main"
+ },
+ "python_m_modules": [
+  "simple.baselines.client",
+  "simple.cli.compare_datasets",
+  "simple.cli.control",
+  "simple.cli.datagen",
+  "simple.cli.dr",
+  "simple.cli.dr_decoupled_wbc",
+  "simple.cli.eval",
+  "simple.cli.eval_decoupled_wbc",
+  "simple.cli.plan",
+  "simple.cli.render",
+  "simple.cli.render_decoupled_wbc",
+  "simple.cli.replay",
+  "simple.cli.replay_decoupled_wbc",
+  "simple.cli.teleop",
+  "simple.cli.teleop_decoupled_wbc"
+ ],
+ "standalone_scripts": [
+  "change_urdf_and_mesh_dir.py",
+  "check_lerobot_dataset.py",
+  "collect_data.py",
+  "dataset_converter.py",
+  "download.py",
+  "export_obj_usd.py",
+  "export_urdf_to_usd.py",
+  "genesis_sync_check.py",
+  "h2_door_check.py",
+  "h2_genesis_check.py",
+  "install_curobo.py",
+  "keyboard_ctrl.py",
+  "list_env.py",
+  "mc70_genesis_check.py",
+  "nyx_poc.py",
+  "postprocess_psi0.py",
+  "postprocess_psi0_sonic.py",
+  "process_articulated_mjcf.py",
+  "render_sync_check.py",
+  "run_eval.py",
+  "system_identification.py",
+  "test _teleport.py",
+  "test_env.py",
+  "test_objaverse.py",
+  "test_regression.py",
+  "test_streaming.py",
+  "test_task.py",
+  "visualization.py"
+ ],
+ "test_modules": [
+  "test_genesis_sync.py",
+  "test_h2_door_env.py",
+  "test_h2_head_camera.py",
+  "test_h2_inspire.py",
+  "test_h2_open_cnc_door.py",
+  "test_mc70.py"
+ ],
+ "shell_checks": [
+  "check_curobo_build.sh",
+  "check_datagen.sh",
+  "check_env_clean.sh",
+  "check_eval.sh",
+  "check_xrobotoolkit_build.sh"
+ ],
+ "gym_ids": [
+  "simple/FrankaTabletopGraspMP-v0",
+  "simple/FrankaTabletopPickNPlaceMP-v0",
+  "simple/AlohaTabletopGraspMP-v0",
+  "simple/AlohaTabletopHandoverMP-v0",
+  "simple/VegaTabletopGraspMP-v0",
+  "simple/AlohaTabletopFindNGraspMP-v0",
+  "simple/VegaTabletopFindNGraspMP-v0",
+  "simple/G1TabletopGraspMP-v0",
+  "simple/G1TabletopPickNPlaceMP-v0",
+  "simple/G1InspireTabletopGraspMP-v0",
+  "simple/G1TabletopHandoverMP-v0",
+  "simple/G1WholebodyLocomotionMP-v0",
+  "simple/G1WholebodyPickNPlaceMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesMP-v0",
+  "simple/G1WholebodySitMP-v0",
+  "simple/G1WholebodyBendPickAndPlaceMP-v0",
+  "simple/G1WholebodyBendPickMP-v0",
+  "simple/G1WholebodyBendHandoverMP-v0",
+  "simple/G1WholebodyBendPickAndPlaceOnSofaMP-v0",
+  "simple/G1WholebodyTabletopGraspMP-v0",
+  "simple/G1InspireWholebodyLocomotionMP-v0",
+  "simple/G1InspireWholebodyPickNPlaceMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant1MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant2MP-v0",
+  "simple/G1WholebodyPickNPlaceVariant1MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant3MP-v0",
+  "simple/G1WholebodyTurnPickMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant4MP-v0",
+  "simple/G1WholebodyXMoveAndPickMP-v0",
+  "simple/G1WholebodyXMoveAndPickNPlaceMP-v0",
+  "simple/G1WholebodyXMoveBendPickMP-v0",
+  "simple/G1WholebodyXMoveBendPickNPlaceMP-v0",
+  "simple/G1WholebodyYMoveAndPickMP-v0",
+  "simple/G1WholebodyXMoveAndPickVariant1MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant5MP-v0",
+  "simple/G1WholebodyXMoveAndHandoverMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant6MP-v0",
+  "simple/G1WholebodyYMoveAndHandoverMP-v0",
+  "simple/G1WholebodyYMoveBendPickMP-v0",
+  "simple/G1WholebodyPickAndBendPlaceMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant7MP-v0",
+  "simple/G1WholebodyXMoveAndPickVariant2MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant8MP-v0",
+  "simple/G1WholebodyBendPickVariant1MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant9MP-v0",
+  "simple/G1WholebodyTurnPickVariant1MP-v0",
+  "simple/G1WholebodyTabletopGraspVariant1MP-v0",
+  "simple/G1WholebodyBendPickAndPlaceOnSofaVariant1MP-v0",
+  "simple/G1WholebodyBendPickAndPlaceOnSofaVariant2MP-v0",
+  "simple/G1WholebodyYMoveAndPickVariant1MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant10MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant11MP-v0",
+  "simple/G1WholebodyXMoveAndPickVariant3MP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant12MP-v0",
+  "simple/G1WholebodyXMoveAndHandoverVariant1MP-v0",
+  "simple/G1WholebodyYMoveAndPickVariant2MP-v0",
+  "simple/G1WholebodyTabletopGraspVariant2MP-v0",
+  "simple/G1WholebodyTurnXMoveAndPickMP-v0",
+  "simple/G1WholebodyTurnXMoveAndPickVariant1MP-v0",
+  "simple/G1WholebodyTurnXMoveAndPickVariant2MP-v0",
+  "simple/G1WholebodyXMoveBendHandoverMP-v0",
+  "simple/G1WholebodyTurnYMoveAndPickMP-v0",
+  "simple/G1WholebodyTurnYMoveAndPickVariant1MP-v0",
+  "simple/G1WholebodyTurnXMoveAndHandoverMP-v0",
+  "simple/G1WholebodyTurnXMoveAndHandoverVariant1MP-v0",
+  "simple/G1WholebodyTurnXMoveAndBendPickMP-v0",
+  "simple/G1WholebodyTurnYMoveAndBendPickMP-v0",
+  "simple/G1WholebodyTurnXMoveAndBendHandoverMP-v0",
+  "simple/G1WholebodyYMoveAndHandoverVariant1MP-v0",
+  "simple/G1WholebodyTabletopGraspVariant3MP-v0",
+  "simple/G1WholebodyTabletopHandoverMP-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesVariant13MP-v0",
+  "simple/G1WholebodyXMovePickTeleop-v0",
+  "simple/G1WholebodyXMoveBendPickTeleop-v0",
+  "simple/G1WholebodyBendPickSimToRealTeleop-v0",
+  "simple/G1WholebodyXMovePickSimToRealTeleop-v0",
+  "simple/G1WholebodyPickAndPlaceAndHugContainerTeleop-v0",
+  "simple/G1WholebodyLocomotionPickBetweenTablesTeleop-v0",
+  "simple/G1WholebodyHandoverTeleop-v0",
+  "simple/G1WholebodyPickAndPlaceAppleTeleop-v0",
+  "simple/G1WholebodyHandoverSimToRealTeleop-v0",
+  "simple/G1WholebodyHandoverPlaceBackSimToRealTeleop-v0",
+  "simple/G1WholebodyMobilePickAndPlaceCheezitTeleop-v0",
+  "simple/G1WholebodyCloseDoorTeleop-v0",
+  "simple/G1WholebodyOpenOvenTeleop-v0",
+  "simple/G1WholebodyOpenFaucetTeleop-v0",
+  "simple/G1WholebodyPushOfficeChairTeleop-v0",
+  "simple/G1WholebodyOpenTrashCanTeleop-v0",
+  "simple/G1WholebodyBendHandoverTeleop-v0",
+  "simple/G1WholebodyBendPickAndPlaceTeleop-v0",
+  "simple/G1WholebodyBendPickTeleop-v0",
+  "simple/H2OpenCNCDoorMP-v0"
+ ],
+ "gym_by_entry_point": {
+  "simple.envs.tabletop_grasp:TabletopGraspEnv": [
+   "simple/AlohaTabletopFindNGraspMP-v0",
+   "simple/AlohaTabletopGraspMP-v0",
+   "simple/AlohaTabletopHandoverMP-v0",
+   "simple/FrankaTabletopGraspMP-v0",
+   "simple/FrankaTabletopPickNPlaceMP-v0",
+   "simple/VegaTabletopFindNGraspMP-v0",
+   "simple/VegaTabletopGraspMP-v0"
+  ],
+  "simple.envs.loco_manipulation:LocoManipulationEnv": [
+   "simple/G1InspireTabletopGraspMP-v0",
+   "simple/G1InspireWholebodyLocomotionMP-v0",
+   "simple/G1InspireWholebodyPickNPlaceMP-v0",
+   "simple/G1TabletopGraspMP-v0",
+   "simple/G1TabletopHandoverMP-v0",
+   "simple/G1TabletopPickNPlaceMP-v0",
+   "simple/G1WholebodyBendHandoverMP-v0",
+   "simple/G1WholebodyBendPickAndPlaceMP-v0",
+   "simple/G1WholebodyBendPickAndPlaceOnSofaMP-v0",
+   "simple/G1WholebodyBendPickAndPlaceOnSofaVariant1MP-v0",
+   "simple/G1WholebodyBendPickAndPlaceOnSofaVariant2MP-v0",
+   "simple/G1WholebodyBendPickMP-v0",
+   "simple/G1WholebodyBendPickVariant1MP-v0",
+   "simple/G1WholebodyLocomotionMP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesMP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant10MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant11MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant12MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant13MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant1MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant2MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant3MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant4MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant5MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant6MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant7MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant8MP-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesVariant9MP-v0",
+   "simple/G1WholebodyPickAndBendPlaceMP-v0",
+   "simple/G1WholebodyPickNPlaceMP-v0",
+   "simple/G1WholebodyPickNPlaceVariant1MP-v0",
+   "simple/G1WholebodySitMP-v0",
+   "simple/G1WholebodyTabletopGraspMP-v0",
+   "simple/G1WholebodyTabletopGraspVariant1MP-v0",
+   "simple/G1WholebodyTabletopGraspVariant2MP-v0",
+   "simple/G1WholebodyTabletopGraspVariant3MP-v0",
+   "simple/G1WholebodyTabletopHandoverMP-v0",
+   "simple/G1WholebodyTurnPickMP-v0",
+   "simple/G1WholebodyTurnPickVariant1MP-v0",
+   "simple/G1WholebodyTurnXMoveAndBendHandoverMP-v0",
+   "simple/G1WholebodyTurnXMoveAndBendPickMP-v0",
+   "simple/G1WholebodyTurnXMoveAndHandoverMP-v0",
+   "simple/G1WholebodyTurnXMoveAndHandoverVariant1MP-v0",
+   "simple/G1WholebodyTurnXMoveAndPickMP-v0",
+   "simple/G1WholebodyTurnXMoveAndPickVariant1MP-v0",
+   "simple/G1WholebodyTurnXMoveAndPickVariant2MP-v0",
+   "simple/G1WholebodyTurnYMoveAndBendPickMP-v0",
+   "simple/G1WholebodyTurnYMoveAndPickMP-v0",
+   "simple/G1WholebodyTurnYMoveAndPickVariant1MP-v0",
+   "simple/G1WholebodyXMoveAndHandoverMP-v0",
+   "simple/G1WholebodyXMoveAndHandoverVariant1MP-v0",
+   "simple/G1WholebodyXMoveAndPickMP-v0",
+   "simple/G1WholebodyXMoveAndPickNPlaceMP-v0",
+   "simple/G1WholebodyXMoveAndPickVariant1MP-v0",
+   "simple/G1WholebodyXMoveAndPickVariant2MP-v0",
+   "simple/G1WholebodyXMoveAndPickVariant3MP-v0",
+   "simple/G1WholebodyXMoveBendHandoverMP-v0",
+   "simple/G1WholebodyXMoveBendPickMP-v0",
+   "simple/G1WholebodyXMoveBendPickNPlaceMP-v0",
+   "simple/G1WholebodyYMoveAndHandoverMP-v0",
+   "simple/G1WholebodyYMoveAndHandoverVariant1MP-v0",
+   "simple/G1WholebodyYMoveAndPickMP-v0",
+   "simple/G1WholebodyYMoveAndPickVariant1MP-v0",
+   "simple/G1WholebodyYMoveAndPickVariant2MP-v0",
+   "simple/G1WholebodyYMoveBendPickMP-v0"
+  ],
+  "simple.envs.sonic_loco_manip:SonicLocoManipEnv": [
+   "simple/G1WholebodyBendHandoverTeleop-v0",
+   "simple/G1WholebodyBendPickAndPlaceTeleop-v0",
+   "simple/G1WholebodyBendPickSimToRealTeleop-v0",
+   "simple/G1WholebodyBendPickTeleop-v0",
+   "simple/G1WholebodyCloseDoorTeleop-v0",
+   "simple/G1WholebodyHandoverPlaceBackSimToRealTeleop-v0",
+   "simple/G1WholebodyHandoverSimToRealTeleop-v0",
+   "simple/G1WholebodyHandoverTeleop-v0",
+   "simple/G1WholebodyLocomotionPickBetweenTablesTeleop-v0",
+   "simple/G1WholebodyMobilePickAndPlaceCheezitTeleop-v0",
+   "simple/G1WholebodyOpenFaucetTeleop-v0",
+   "simple/G1WholebodyOpenOvenTeleop-v0",
+   "simple/G1WholebodyOpenTrashCanTeleop-v0",
+   "simple/G1WholebodyPickAndPlaceAndHugContainerTeleop-v0",
+   "simple/G1WholebodyPickAndPlaceAppleTeleop-v0",
+   "simple/G1WholebodyPushOfficeChairTeleop-v0",
+   "simple/G1WholebodyXMoveBendPickTeleop-v0",
+   "simple/G1WholebodyXMovePickSimToRealTeleop-v0",
+   "simple/G1WholebodyXMovePickTeleop-v0"
+  ],
+  "simple.envs.h2_manipulation:H2ManipulationEnv": [
+   "simple/H2OpenCNCDoorMP-v0"
+  ]
+ },
+ "gym_registrations": [
+  {
+   "id": "simple/FrankaTabletopGraspMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "franka_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/FrankaTabletopPickNPlaceMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "franka_tabletop_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/AlohaTabletopGraspMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "aloha_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/AlohaTabletopHandoverMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "aloha_tabletop_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/VegaTabletopGraspMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "vega_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/AlohaTabletopFindNGraspMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "aloha_tabletop_find_n_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/VegaTabletopFindNGraspMP-v0",
+   "entry_point": "simple.envs.tabletop_grasp:TabletopGraspEnv",
+   "kwargs": {
+    "task": "vega_tabletop_find_n_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1TabletopGraspMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1TabletopPickNPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_tabletop_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1InspireTabletopGraspMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_inspire_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1TabletopHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_tabletop_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPickNPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodySitMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_sit_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickAndPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_and_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickAndPlaceOnSofaMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_and_place_on_sofa_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTabletopGraspMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_tabletop_grasp_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1InspireWholebodyLocomotionMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_inspire_wholebody_locomotion_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1InspireWholebodyPickNPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_inspire_wholebody_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPickNPlaceVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_pick_n_place_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant3MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant3_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant4MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant4_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndPickNPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveBendPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_bend_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveBendPickNPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_bend_pick_n_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveAndPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_and_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant5MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant5_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant6MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant6_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveAndHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_and_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveBendPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_bend_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPickAndBendPlaceMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_pick_and_bend_place_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant7MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant7_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndPickVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_pick_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant8MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant8_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant9MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant9_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTabletopGraspVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_tabletop_grasp_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickAndPlaceOnSofaVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_and_place_on_sofa_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickAndPlaceOnSofaVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_and_place_on_sofa_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveAndPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_and_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant10MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant10_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant11MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant11_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndPickVariant3MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_pick_variant3_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant12MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant12_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveAndHandoverVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_and_handover_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveAndPickVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_and_pick_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTabletopGraspVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_tabletop_grasp_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndPickVariant2MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_pick_variant2_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveBendHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_x_move_bend_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnYMoveAndPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_y_move_and_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnYMoveAndPickVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_y_move_and_pick_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndHandoverVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_handover_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndBendPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_bend_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnYMoveAndBendPickMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_y_move_and_bend_pick_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTurnXMoveAndBendHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_turn_x_move_and_bend_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyYMoveAndHandoverVariant1MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_y_move_and_handover_variant1_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTabletopGraspVariant3MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_tabletop_grasp_variant3_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyTabletopHandoverMP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_tabletop_handover_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesVariant13MP-v0",
+   "entry_point": "simple.envs.loco_manipulation:LocoManipulationEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_variant13_mp"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMovePickTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_xmove_pick_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMoveBendPickTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_xmove_bend_pick_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickSimToRealTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_sim_to_real_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyXMovePickSimToRealTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_xmove_pick_sim_to_real_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPickAndPlaceAndHugContainerTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_pick_and_place_and_hug_container_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyLocomotionPickBetweenTablesTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_locomotion_pick_between_tables_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyHandoverTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_handover_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPickAndPlaceAppleTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_pick_and_place_apple_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyHandoverSimToRealTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_handover_sim_to_real_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyHandoverPlaceBackSimToRealTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_handover_place_back_sim_to_real_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyMobilePickAndPlaceCheezitTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_mobile_pick_and_place_cheezit_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyCloseDoorTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_close_door_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyOpenOvenTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_open_oven_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyOpenFaucetTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_open_faucet_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyPushOfficeChairTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_push_office_chair_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyOpenTrashCanTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_open_trash_can_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendHandoverTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_handover_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickAndPlaceTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_and_place_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/G1WholebodyBendPickTeleop-v0",
+   "entry_point": "simple.envs.sonic_loco_manip:SonicLocoManipEnv",
+   "kwargs": {
+    "task": "g1_wholebody_bend_pick_teleop"
+   },
+   "other": {}
+  },
+  {
+   "id": "simple/H2OpenCNCDoorMP-v0",
+   "entry_point": "simple.envs.h2_manipulation:H2ManipulationEnv",
+   "kwargs": {
+    "task": "h2_open_cnc_door_mp"
+   },
+   "other": {}
+  }
+ ],
+ "registries": {
+  "TaskRegistry": [
+   {
+    "key": "g1_wholebody_x_move_and_pick_n_place_mp",
+    "class": "G1WholebodyXMoveAndPickNPlaceMP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_picknplace_mp"
+   },
+   {
+    "key": "g1_wholebody_open_oven_teleop",
+    "class": "G1WholebodyOpenOvenTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_open_oven_teleop"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant8_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant8MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant8_mp"
+   },
+   {
+    "key": "vega_tabletop_find_n_grasp_mp",
+    "class": "VegaTabletopFindNGraspMP",
+    "module": "simple.tasks.vega_tabletop_find_n_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_pick_variant1_mp",
+    "class": "G1WholebodyXMoveAndPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_mp",
+    "class": "G1WholebodyLocomotionTaskMP",
+    "module": "simple.tasks.g1_wholebody_locomotion_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_handover_mp",
+    "class": "G1WholebodyTurnXMoveAndHandoverMP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant13_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant13MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant13_mp"
+   },
+   {
+    "key": "aloha_tabletop_handover_mp",
+    "class": "AlohaTabletopHandoverTaskMP",
+    "module": "simple.tasks.aloha_tabletop_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_handover_teleop",
+    "class": "G1WholebodyBendHandoverTeleop",
+    "module": "simple.tasks.g1_wholebody_bend_handover_teleop"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_sim_to_real_teleop",
+    "class": "G1WholebodyBendPickSimToRealTeleop",
+    "module": "simple.tasks.g1_wholebody_bend_pick_sim_to_real_teleop"
+   },
+   {
+    "key": "g1_wholebody_close_door_teleop",
+    "class": "G1WholebodyCloseDoorTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_close_door_teleop"
+   },
+   {
+    "key": "g1_wholebody_y_move_and_pick_variant2_mp",
+    "class": "G1WholebodyYMoveAndPickVariant2MP",
+    "module": "simple.tasks.g1_wholebody_y_move_and_pick_variant2_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant2_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant2MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant2_mp"
+   },
+   {
+    "key": "g1_wholebody_pick_n_place_variant1_mp",
+    "class": "G1WholebodyPickNPlaceVariant1MP",
+    "module": "simple.tasks.g1_wholebody_pick_n_place_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant1_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant1MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_handover_teleop",
+    "class": "G1WholebodyHandoverTeleop",
+    "module": "simple.tasks.g1_wholebody_handover_teleop"
+   },
+   {
+    "key": "g1_wholebody_tabletop_grasp_variant3_mp",
+    "class": "G1WholebodyTabletopGraspVariant3MP",
+    "module": "simple.tasks.g1_wholebody_tabletop_grasp_variant3_mp"
+   },
+   {
+    "key": "g1_wholebody_pick_n_place_mp",
+    "class": "G1WholebodyPickNPlaceMP",
+    "module": "simple.tasks.g1_wholebody_pick_n_place_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant11_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant11MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant11_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_and_place_on_sofa_variant1_mp",
+    "class": "G1WholebodyBendPickAndPlaceOnSofaVariant1MP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_and_place_on_sofa_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant3_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant3MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant3_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskMP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_mp"
+   },
+   {
+    "key": "vega_tabletop_grasp_mp",
+    "class": "VegaTabletopGraspMP",
+    "module": "simple.tasks.vega_tabletop_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant10_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant10MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant10_mp"
+   },
+   {
+    "key": "g1_wholebody_pick_and_bend_place_mp",
+    "class": "G1WholebodyPickAndBendPlaceMP",
+    "module": "simple.tasks.g1_wholebody_pick_and_bend_place_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_mp",
+    "class": "G1WholebodyBendPickMP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_mp"
+   },
+   {
+    "key": "g1_tabletop_pick_n_place_mp",
+    "class": "G1TabletopPickNPlaceMP",
+    "module": "simple.tasks.g1_tabletop_pick_n_place_mp"
+   },
+   {
+    "key": "g1_wholebody_xmove_pick_teleop",
+    "class": "G1WholebodyXMovePickTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_xmove_pick_teleop"
+   },
+   {
+    "key": "g1_wholebody_turn_pick_mp",
+    "class": "G1WholebodyTurnPickMP",
+    "module": "simple.tasks.g1_wholebody_turn_pick_mp"
+   },
+   {
+    "key": "aloha_tabletop_find_n_grasp_mp",
+    "class": "AlohaTabletopFindNGraspTaskMP",
+    "module": "simple.tasks.aloha_tabletop_find_n_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_bend_pick_mp",
+    "class": "G1WholebodyXMoveBendPickMP",
+    "module": "simple.tasks.g1_wholebody_x_move_bend_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_handover_mp",
+    "class": "G1WholebodyXMoveAndHandoverMP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_bend_pick_n_place_mp",
+    "class": "G1WholebodyXMoveBendPickNPlaceMP",
+    "module": "simple.tasks.g1_wholebody_x_move_bend_pick_n_place_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_and_place_mp",
+    "class": "G1WholebodyBendPickAndPlaceMP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_and_place_mp"
+   },
+   {
+    "key": "g1_wholebody_y_move_and_handover_variant1_mp",
+    "class": "G1WholebodyYMoveAndHandoverVariant1MP",
+    "module": "simple.tasks.g1_wholebody_y_move_and_handover_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_y_move_and_pick_variant1_mp",
+    "class": "G1WholebodyYMoveAndPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_y_move_and_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_pick_variant2_mp",
+    "class": "G1WholebodyTurnXMoveAndPickVariant2MP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_pick_variant2_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant9_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant9MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant9_mp"
+   },
+   {
+    "key": "g1_wholebody_y_move_and_pick_mp",
+    "class": "G1WholebodyYMoveAndPickMP",
+    "module": "simple.tasks.g1_wholebody_y_move_and_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_pick_variant2_mp",
+    "class": "G1WholebodyXMoveAndPickVariant2MP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_pick_variant2_mp"
+   },
+   {
+    "key": "g1_tabletop_grasp_mp",
+    "class": "G1TabletopGraspMP",
+    "module": "simple.tasks.g1_tabletop_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_bend_handover_mp",
+    "class": "G1WholebodyXMoveBendHandoverMP",
+    "module": "simple.tasks.g1_wholebody_x_move_bend_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_xmove_bend_pick_teleop",
+    "class": "G1WholebodyXMoveBendPickTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_xmove_bend_pick_teleop"
+   },
+   {
+    "key": "g1_inspire_tabletop_grasp_mp",
+    "class": "G1InspireTabletopGraspMP",
+    "module": "simple.tasks.g1_inspire_tabletop_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_sit_mp",
+    "class": "G1WholebodySitMP",
+    "module": "simple.tasks.g1_wholebody_sit_mp"
+   },
+   {
+    "key": "aloha_tabletop_grasp_mp",
+    "class": "AlohaTabletopGraspTaskMP",
+    "module": "simple.tasks.aloha_tabletop_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_and_place_teleop",
+    "class": "G1WholebodyBendPickAndPlaceTeleop",
+    "module": "simple.tasks.g1_wholebody_bend_pick_and_place_teleop"
+   },
+   {
+    "key": "g1_wholebody_open_faucet_teleop",
+    "class": "G1WholebodyOpenFaucetTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_open_faucet_teleop"
+   },
+   {
+    "key": "g1_inspire_wholebody_locomotion_mp",
+    "class": "G1InspireWholebodyLocomotionTaskMP",
+    "module": "simple.tasks.g1_inspire_wholebody_locomotion_mp"
+   },
+   {
+    "key": "g1_wholebody_open_trash_can_teleop",
+    "class": "G1WholebodyOpenTrashCanTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_open_trash_can_teleop"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_handover_variant1_mp",
+    "class": "G1WholebodyTurnXMoveAndHandoverVariant1MP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_handover_variant1_mp"
+   },
+   {
+    "key": "g1_tabletop_handover_mp",
+    "class": "G1TabletopHandoverMP",
+    "module": "simple.tasks.g1_tabletop_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_bend_handover_mp",
+    "class": "G1WholebodyTurnXMoveAndBendHandoverMP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_bend_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_handover_variant1_mp",
+    "class": "G1WholebodyXMoveAndHandoverVariant1MP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_handover_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant7_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant7MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant7_mp"
+   },
+   {
+    "key": "g1_wholebody_tabletop_grasp_variant2_mp",
+    "class": "G1WholebodyTabletopGraspVariant2MP",
+    "module": "simple.tasks.g1_wholebody_tabletop_grasp_variant2_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_teleop",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_teleop"
+   },
+   {
+    "key": "g1_wholebody_turn_pick_variant1_mp",
+    "class": "G1WholebodyTurnPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_turn_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_pick_and_place_apple_teleop",
+    "class": "G1WholebodyPickAndPlaceAppleTeleop",
+    "module": "simple.tasks.g1_wholebody_teleop_efficiency_tasks"
+   },
+   {
+    "key": "g1_wholebody_handover_sim_to_real_teleop",
+    "class": "G1WholebodyHandoverSimToRealTeleop",
+    "module": "simple.tasks.g1_wholebody_teleop_efficiency_tasks"
+   },
+   {
+    "key": "g1_wholebody_handover_place_back_sim_to_real_teleop",
+    "class": "G1WholebodyHandoverPlaceBackSimToRealTeleop",
+    "module": "simple.tasks.g1_wholebody_teleop_efficiency_tasks"
+   },
+   {
+    "key": "g1_wholebody_mobile_pick_and_place_cheezit_teleop",
+    "class": "G1WholebodyMobilePickAndPlaceCheezitTeleop",
+    "module": "simple.tasks.g1_wholebody_teleop_efficiency_tasks"
+   },
+   {
+    "key": "g1_wholebody_xmove_pick_sim_to_real_teleop",
+    "class": "G1WholebodyXMovePickSimToRealTeleop",
+    "module": "simple.tasks.g1_wholebody_xmove_pick_sim_to_real_teleop"
+   },
+   {
+    "key": "g1_wholebody_turn_y_move_and_bend_pick_mp",
+    "class": "G1WholebodyTurnYMoveAndBendPickMP",
+    "module": "simple.tasks.g1_wholebody_turn_y_move_bend_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_teleop",
+    "class": "G1WholebodyBendPickTeleop",
+    "module": "simple.tasks.g1_wholebody_bend_pick_teleop"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant5_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant5MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant5_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_y_move_and_pick_variant1_mp",
+    "class": "G1WholebodyTurnYMoveAndPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_turn_y_move_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_push_office_chair_teleop",
+    "class": "G1WholebodyPushOfficeChairTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_push_office_chair_teleop"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_pick_variant3_mp",
+    "class": "G1WholebodyXMoveAndPickVariant3MP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_pick_variant3_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_and_place_on_sofa_mp",
+    "class": "G1WholebodyBendPickAndPlaceOnSofaMP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_and_place_on_sofa_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant6_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant6MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant6_mp"
+   },
+   {
+    "key": "h2_open_cnc_door_mp",
+    "class": "H2OpenCNCDoorTask",
+    "module": "simple.tasks.h2_open_cnc_door"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_pick_mp",
+    "class": "G1WholebodyTurnXMoveAndPickMP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_pick_variant1_mp",
+    "class": "G1WholebodyTurnXMoveAndPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant4_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant4MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant4_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_variant1_mp",
+    "class": "G1WholebodyBendPickVariant1MP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_y_move_and_pick_mp",
+    "class": "G1WholebodyTurnYMoveAndPickMP",
+    "module": "simple.tasks.g1_wholebody_turn_y_move_pick_mp"
+   },
+   {
+    "key": "franka_tabletop_grasp_mp",
+    "class": "FrankaTabletopGraspTaskMP",
+    "module": "simple.tasks.franka_tabletop_grasp_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_handover_mp",
+    "class": "G1WholebodyBendHandoverMP",
+    "module": "simple.tasks.g1_wholebody_bend_handover_mp"
+   },
+   {
+    "key": "g1_inspire_wholebody_pick_n_place_mp",
+    "class": "G1InspireWholebodyPickNPlaceMP",
+    "module": "simple.tasks.g1_inspire_wholebody_pick_n_place_mp"
+   },
+   {
+    "key": "g1_wholebody_y_move_and_handover_mp",
+    "class": "G1WholebodyYMoveAndHandoverMP",
+    "module": "simple.tasks.g1_wholebody_y_move_and_handover_mp"
+   },
+   {
+    "key": "g1_wholebody_pick_and_place_and_hug_container_teleop",
+    "class": "G1WholebodyPickAndPlaceAndHugContainerTaskTeleop",
+    "module": "simple.tasks.g1_wholebody_pick_and_place_and_hug_container_teleop"
+   },
+   {
+    "key": "g1_wholebody_y_move_bend_pick_mp",
+    "class": "G1WholebodyYMoveBendPickMP",
+    "module": "simple.tasks.g1_wholebody_y_move_bend_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_locomotion_pick_between_tables_variant12_mp",
+    "class": "G1WholebodyLocomotionPickBetweenTablesTaskVariant12MP",
+    "module": "simple.tasks.g1_wholebody_locomotion_pick_between_tables_variant12_mp"
+   },
+   {
+    "key": "g1_wholebody_bend_pick_and_place_on_sofa_variant2_mp",
+    "class": "G1WholebodyBendPickAndPlaceOnSofaVariant2MP",
+    "module": "simple.tasks.g1_wholebody_bend_pick_and_place_on_sofa_variant2_mp"
+   },
+   {
+    "key": "g1_wholebody_tabletop_handover_mp",
+    "class": "G1WholebodyTabletopHandoverMP",
+    "module": "simple.tasks.g1_wholebody_tabletop_handover_mp"
+   },
+   {
+    "key": "franka_tabletop_pick_n_place_mp",
+    "class": "FrankaTabletopPickNPlaceTaskMP",
+    "module": "simple.tasks.franka_tabletop_pick_n_place_mp"
+   },
+   {
+    "key": "g1_wholebody_turn_x_move_and_bend_pick_mp",
+    "class": "G1WholebodyTurnXMoveAndBendPickMP",
+    "module": "simple.tasks.g1_wholebody_turn_x_move_bend_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_tabletop_grasp_variant1_mp",
+    "class": "G1WholebodyTabletopGraspVariant1MP",
+    "module": "simple.tasks.g1_wholebody_tabletop_grasp_variant1_mp"
+   },
+   {
+    "key": "g1_wholebody_x_move_and_pick_mp",
+    "class": "G1WholebodyXMoveAndPickMP",
+    "module": "simple.tasks.g1_wholebody_x_move_and_pick_mp"
+   },
+   {
+    "key": "g1_wholebody_tabletop_grasp_mp",
+    "class": "G1WholebodyTabletopGraspMP",
+    "module": "simple.tasks.g1_wholebody_tabletop_grasp_mp"
+   }
+  ],
+  "SceneManager": [
+   {
+    "key": "hssd",
+    "class": "HssdSceneManager",
+    "module": "simple.scenes.hssd"
+   }
+  ],
+  "RobotRegistry": [
+   {
+    "key": "g1",
+    "class": "G1",
+    "module": "simple.robots.g1"
+   },
+   {
+    "key": "g1_sonic",
+    "class": "G1Sonic",
+    "module": "simple.robots.g1_sonic"
+   },
+   {
+    "key": "g1_wholebody",
+    "class": "G1Wholebody",
+    "module": "simple.robots.g1_wholebody"
+   },
+   {
+    "key": "aloha",
+    "class": "Aloha",
+    "module": "simple.robots.aloha"
+   },
+   {
+    "key": "franka_fr3",
+    "class": "FrankaResearch3",
+    "module": "simple.robots.franka_fr3"
+   },
+   {
+    "key": "g1_inspire",
+    "class": "G1Inspire",
+    "module": "simple.robots.g1_inspire"
+   },
+   {
+    "key": "vega_1",
+    "class": "Vega1",
+    "module": "simple.robots.vega"
+   },
+   {
+    "key": "g1_inspire_wholebody",
+    "class": "G1InspireWholebody",
+    "module": "simple.robots.g1_inspire_wholebody"
+   },
+   {
+    "key": "h2_inspire",
+    "class": "H2Inspire",
+    "module": "simple.robots.h2_inspire"
+   }
+  ],
+  "AssetManager": [
+   {
+    "key": "objects",
+    "class": "ObjectsAssetManager",
+    "module": "simple.assets.objects"
+   },
+   {
+    "key": "objaverse",
+    "class": "ObjaverseAssetManager",
+    "module": "simple.assets.objaverse"
+   },
+   {
+    "key": "mc70",
+    "class": "MC70AssetManager",
+    "module": "simple.assets.mc70"
+   },
+   {
+    "key": "articulated",
+    "class": "ArticulatedAssetManager",
+    "module": "simple.assets.articulate"
+   },
+   {
+    "key": "graspnet1b",
+    "class": "Graspnet1BAssetManager",
+    "module": "simple.assets.graspnet"
+   },
+   {
+    "key": "primitive",
+    "class": "PrimitiveAsseManager",
+    "module": "simple.assets.primitive"
+   }
+  ]
+ }
+}

@@ -24,6 +24,7 @@ from typing import Any, Dict, Tuple
 
 from simple.assets.asset_manager import AssetManager
 from simple.assets.articulate import ArticulatedObjectAsset
+from simple.core.asset import VisualOverride
 from simple.utils import resolve_data_path
 
 #: The only movable joint in the model. Prismatic: the door *slides*, it does not swing.
@@ -65,6 +66,21 @@ MACHINE_OFFSET: Tuple[float, float, float] = (13.801, -24.8328, -0.0227)
 #: Measured extent of the machine, metres.
 MACHINE_SIZE: Tuple[float, float, float] = (2.2348, 2.3939, 3.2537)
 
+#: Textured render meshes, one per MuJoCo body, replacing the MJCF's flat-colour visuals.
+#: See ``visual/SOURCE.md`` for how they were produced and validated.
+STATIC_VISUAL = "assets/mc70/visual/mc70_static.glb"
+DOOR_VISUAL = "assets/mc70/visual/mc70_door.glb"
+
+#: ``T_body_visual`` for both bodies: a 180 deg rotation about Z and no translation.
+#:
+#: The GLBs keep the CAD coordinate system they were authored in, which is the MJCF's mesh
+#: frame turned by 180 deg about Z. The rotation was *derived*, not fitted: with the door
+#: closed, the union of the two GLBs and the union of the MJCF's 56 visual meshes agree to
+#: a bidirectional Hausdorff distance of 3.9e-6 m under exactly this transform (the
+#: float32 vertex spacing at the machine's ~29 m from the asset origin is ~2e-6 m).
+#: ``scripts/tests/test_visual_overrides.py`` re-derives and pins it.
+VISUAL_QUAT: Tuple[float, float, float, float] = (0.0, 0.0, 0.0, 1.0)  # (w, x, y, z)
+
 
 class MC70Asset(ArticulatedObjectAsset):
     """The MC70 as an articulated asset with a fixed base and a sliding door."""
@@ -85,6 +101,15 @@ class MC70Asset(ArticulatedObjectAsset):
     handle_collision_meshes: Tuple[str, ...] = HANDLE_COLLISION_MESHES
     machine_offset: Tuple[float, float, float] = MACHINE_OFFSET
     machine_size: Tuple[float, float, float] = MACHINE_SIZE
+
+    #: One textured render mesh per MuJoCo body. Declaring these makes the visual backend
+    #: render the GLBs instead of the MJCF's own visual geoms -- never both -- while
+    #: MuJoCo keeps every geom it needs for physics. Purely a rendering statement: nothing
+    #: here reaches the physics model.
+    visual_overrides: Tuple[VisualOverride, ...] = (
+        VisualOverride(body=STATIC_BODY, path=STATIC_VISUAL, quat=VISUAL_QUAT),
+        VisualOverride(body=DOOR_BODY, path=DOOR_VISUAL, quat=VISUAL_QUAT),
+    )
 
     def __init__(
         self,

@@ -354,37 +354,49 @@ def test_controller_tracks_the_optimized_trajectory(executed):
 
 
 def test_door_opens_monotonically_under_contact(executed):
+    """Monotonic *during the pull*. The trace covers EXECUTE_OPENING only.
+
+    After the pull the hand lets go, and the reference cleanup withdraws the palm while the
+    fingers are still opening, so the passive door is dragged back a few centimetres before
+    it is free. That is measured separately -- see the release tests.
+    """
     _, _, controller, trace = executed
     door = trace[:, 1]
     assert door[0] < 0.01, "the door must start closed"
     assert float(np.min(np.diff(door))) > -2e-3, "the door must not slam back shut"
-    assert controller.grasp_contact_count() >= 2, "the grasp must survive the opening"
+    assert controller.door_position_peak >= controller.config.success_threshold
 
 
 def test_achieved_door_displacement_meets_the_target(executed):
+    """Judged on what the opening achieved, which is latched, not on where it settles."""
     task, _, controller, _ = executed
-    achieved = controller.door_position
-    assert achieved >= task.config.success_threshold, (
-        f"door reached {achieved:.4f} m, need {task.config.success_threshold:.4f} m"
+    assert controller.door_open_success, "the door never passed the threshold"
+    assert controller.door_position_at_success >= task.config.success_threshold
+    peak = controller.door_position_peak
+    assert peak >= task.config.success_threshold, (
+        f"door peaked at {peak:.4f} m, need {task.config.success_threshold:.4f} m"
     )
     # and it is the physical door state, not a commanded one
-    assert achieved <= task.config.opening_distance + task.config.opening_overtravel
+    assert peak <= task.config.opening_distance + task.config.opening_overtravel
+    # the passive door may settle back once the hand releases, but not to closed
+    assert controller.door_position > 0.5 * peak
 
 
 def test_success_criterion_and_info_schema(executed):
     _, _, controller, _ = executed
-    assert controller.phase is DoorPhase.SUCCESS
-    assert controller.success
+    assert controller.phase is DoorPhase.COMPLETE
+    assert controller.success and controller.door_open_success
+    assert controller.cleanup_success and controller.episode_complete
 
     info = controller.info()
     assert set(info) >= {
         "phase", "door_position", "door_target", "solver_success", "grasp_contacts",
         "tracking_error", "success",
     }
-    assert info["phase"] == "SUCCESS"
+    assert info["phase"] == "COMPLETE"
     assert info["solver_success"] is True
     assert info["door_position"] >= 0.0
 
     # the criterion actually discriminates
     strict = DoorTaskConfig(opening_distance=2.0)
-    assert controller.door_position < strict.success_threshold
+    assert controller.door_position_peak < strict.success_threshold

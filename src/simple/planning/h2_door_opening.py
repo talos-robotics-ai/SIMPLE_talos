@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Sequence, Tuple
+from typing import Dict, Sequence, Tuple
 
 import numpy as np
 
@@ -108,7 +108,21 @@ def _skew_vector(relative):
     )
 
 
-def _validate_start(kinematics: OpeningKinematics, initial_position: np.ndarray) -> np.ndarray:
+def _validated_joint_vector(kinematics: OpeningKinematics, values, label: str) -> np.ndarray:
+    """Check a per-joint vector and return it aligned with the chain. ``None`` means zeros."""
+    if values is None:
+        return np.zeros(len(kinematics.joint_names), dtype=float)
+    vector = np.asarray(values, dtype=float)
+    if vector.shape != (len(kinematics.joint_names),):
+        raise ValueError(f"{label} must have one value per chain joint, "
+                         f"aligned with {kinematics.joint_names}")
+    if not np.all(np.isfinite(vector)) or np.any(vector < 0.0):
+        raise ValueError(f"{label} must be finite and non-negative")
+    return vector
+
+
+def _validate_start(kinematics: OpeningKinematics, initial_position: np.ndarray,
+                    initial_bound_tolerance=None) -> np.ndarray:
     """Check the start configuration is inside the task joint box, and return it.
 
     Node 0 is an observed initial condition, not a decision, so it is held to the raw task
@@ -125,13 +139,24 @@ def _validate_start(kinematics: OpeningKinematics, initial_position: np.ndarray)
     if initial_position.shape != (len(kinematics.joint_names),):
         raise ValueError("Initial configuration has the wrong shape")
 
+    # ``initial_bound_tolerance`` widens node 0 alone, by the amount the *simulator* can
+    # legitimately hold a joint outside its nominal range. MuJoCo's joint limit is a soft
+    # constraint with a documented width, so a joint driven into its limit under load
+    # settles a little beyond it -- the opening leaves right_wrist_yaw_joint tens of
+    # microradians past its bound, a state the robot is physically in. Rejecting that would
+    # mean refusing to plan from where the robot actually is. It is never clamped or
+    # snapped; zero keeps the strict behaviour.
+    tolerance = _validated_joint_vector(kinematics, initial_bound_tolerance,
+                                        "initial_bound_tolerance")
     outside = [
-        f"{name}: start={value:+.6f} rad, task bounds [{low:+.6f}, {high:+.6f}] "
-        f"(outside by {max(low - value, value - high):+.6f} rad)"
-        for name, value, low, high in zip(
-            kinematics.joint_names, initial_position, kinematics.lower, kinematics.upper
+        f"{name}: start={value:+.6f} rad, task bounds [{low:+.6f}, {high:+.6f}]"
+        + (f" +- {allowed:.1e} measured tolerance" if allowed else "")
+        + f" (outside by {max(low - value, value - high):+.6f} rad)"
+        for name, value, low, high, allowed in zip(
+            kinematics.joint_names, initial_position, kinematics.lower, kinematics.upper,
+            tolerance,
         )
-        if value < low or value > high
+        if value < low - allowed or value > high + allowed
     ]
     if outside:
         raise ValueError(
@@ -143,13 +168,28 @@ def _validate_start(kinematics: OpeningKinematics, initial_position: np.ndarray)
 
 
 def _node_bounds(
-    kinematics: OpeningKinematics, node_index: int, joint_limit_margin: float
+    kinematics: OpeningKinematics, node_index: int, joint_limit_margin: float,
+    handoff_clip: float = 0.0, initial_bound_tolerance=None, handoff_extra_margin=None,
 ) -> Tuple[np.ndarray, np.ndarray]:
-    """Raw task bounds for the measured start, tightened by the margin after it."""
+    """Bounds for one node: raw (plus any measured tolerance) at the start, tightened after.
+
+    ``handoff_clip`` moves the *operative* limit inward before the safety margin, so a plan
+    whose end state is handed to another planner lands inside that planner's admissible
+    range. It is zero for the opening, which is executed rather than handed on.
+
+    ``handoff_extra_margin`` tightens individual joints further, on nodes 1 onward only,
+    because the handoff problem is not uniform: the plant does not reach the commanded
+    endpoint exactly and only a joint ending near a limit cares. A scalar clip large enough
+    to cover one such joint would be paid by every joint, and the +-5 degree waist tilts
+    invert their box long before the wrist has what it needs.
+    """
     if node_index == 0:
-        return kinematics.lower.copy(), kinematics.upper.copy()
-    lower = kinematics.lower + joint_limit_margin
-    upper = kinematics.upper - joint_limit_margin
+        tolerance = _validated_joint_vector(kinematics, initial_bound_tolerance,
+                                            "initial_bound_tolerance")
+        return kinematics.lower - tolerance, kinematics.upper + tolerance
+    extra = _validated_joint_vector(kinematics, handoff_extra_margin, "handoff_extra_margin")
+    lower = kinematics.lower + handoff_clip + joint_limit_margin + extra
+    upper = kinematics.upper - handoff_clip - joint_limit_margin - extra
     if np.any(lower > upper):
         inverted = [
             name
@@ -180,6 +220,9 @@ def _solve_cartesian_line(
     collision_aware: bool,
     self_collision_margin: float,
     sphere_config_path: str | Path | None,
+    handoff_clip: float = 0.0,
+    initial_bound_tolerance=None,
+    handoff_extra_margin=None,
 ) -> Tuple[np.ndarray, float, float]:
     """Optimize a path whose tool frame slides along ``axis`` by ``travel``.
 
@@ -230,7 +273,8 @@ def _solve_cartesian_line(
                 orientation_cost = orientation_cost + ca.sumsqr(residual) - parallel**2
                 free_axis_cost = free_axis_cost + parallel**2
 
-        lower, upper = _node_bounds(kinematics, index, joint_limit_margin)
+        lower, upper = _node_bounds(kinematics, index, joint_limit_margin, handoff_clip,
+                                    initial_bound_tolerance, handoff_extra_margin)
         opti.subject_to(opti.bounded(ca.DM(lower), q[:, index], ca.DM(upper)))
 
         if spheres_by_link is not None:
@@ -361,4 +405,135 @@ def plan_opening(
         door_positions=door_positions,
         maximum_position_error=maximum_position_error,
         maximum_orientation_error=maximum_orientation_error,
+    )
+
+
+# ---------------------------------------------------------------------------------------
+# Retreat: withdraw the released palm from the handle
+# ---------------------------------------------------------------------------------------
+
+#: Straight-line palm withdrawal that frees the released handle. Matches the pregrasp
+#: standoff, so the palm retreats to the clearance it approached from.
+RETREAT_DISTANCE = 0.10
+RETREAT_DURATION = 2.0
+RETREAT_NODES = 9
+
+#: Per-joint interior room the retreat plans with, on top of the handoff clip and the
+#: joint-limit margin. A **feed-forward tracking reserve, not a correctness gate**: the
+#: commanded endpoint is not the configuration the plant reaches, and the opening leaves
+#: ``right_wrist_yaw_joint`` pinned at its physical limit. Only the wrist gets it, because
+#: only the wrist ends near a bound; buying the same room with the scalar clip would charge
+#: every joint, and the +-5 degree waist tilts invert their box long before that.
+RETREAT_HANDOFF_EXTRA_MARGIN: Dict[str, float] = {"right_wrist_yaw_joint": 0.040}
+
+#: Node-0 tolerance, per joint: how far outside its nominal bound MuJoCo's *soft* joint
+#: limit can legitimately hold a joint that is being driven into it under load. Measured on
+#: the opening handoff, where the door load pushes the wrist tens of microradians past the
+#: bound. Applied to the measured start only; every planned node still lands inside the
+#: usual margin.
+RETREAT_INITIAL_BOUND_TOLERANCE = 1e-3
+
+
+@dataclass(frozen=True)
+class RetreatPlan:
+    """Straight-line palm withdrawal that frees the released handle."""
+
+    times: np.ndarray
+    joint_names: Tuple[str, ...]
+    joint_positions: np.ndarray
+    axis: np.ndarray
+    travel: np.ndarray
+    maximum_position_error: float
+    maximum_orientation_error: float
+
+    def interpolate(self, time: float) -> np.ndarray:
+        clamped = float(np.clip(time, self.times[0], self.times[-1]))
+        return np.asarray(
+            [np.interp(clamped, self.times, self.joint_positions[:, column])
+             for column in range(self.joint_positions.shape[1])],
+            dtype=float,
+        )
+
+    @property
+    def duration(self) -> float:
+        return float(self.times[-1])
+
+
+def retreat_axis(kinematics: OpeningKinematics, initial_position: np.ndarray) -> np.ndarray:
+    """Unit direction that withdraws the palm, in the pelvis frame.
+
+    Taken from the *measured* tool orientation rather than any nominal frame, so it follows
+    the wrist wherever the opening actually left it. In the Inspire palm frame the +Y axis
+    follows the extended fingers, so backing the palm out travels along the tool frame's
+    -Y column -- which is what :data:`RETREAT_TOOL_AXIS_COLUMN` names.
+    """
+    initial_position = np.asarray(initial_position, dtype=float)
+    if initial_position.shape != (len(kinematics.joint_names),):
+        raise ValueError("Initial configuration has the wrong shape")
+    rotation = np.asarray(kinematics.forward(q=initial_position)["rotation"], dtype=float)
+    axis = -rotation[:, RETREAT_TOOL_AXIS_COLUMN]
+    norm = float(np.linalg.norm(axis))
+    if norm == 0.0:
+        raise ValueError("Degenerate tool orientation at the retreat start")
+    return axis / norm
+
+
+def plan_retreat(
+    kinematics: OpeningKinematics,
+    initial_position: np.ndarray,
+    *,
+    distance: float = RETREAT_DISTANCE,
+    duration: float = RETREAT_DURATION,
+    nodes: int = RETREAT_NODES,
+    max_joint_step: float = OPENING_MAX_JOINT_STEP,
+    joint_limit_margin: float = 0.01,
+    handoff_clip: float = 0.0,
+    initial_bound_tolerance=None,
+    handoff_extra_margin=None,
+    waist_yaw_weight: float = 0.1,
+    waist_roll_weight: float = 5.0,
+    waist_pitch_weight: float = 5.0,
+    shoulder_motion_weight: float = 0.25,
+    orientation_weight: float = 5.0,
+    free_axis_weight: float = 0.1,
+    free_axis_pelvis: np.ndarray | None = HANDLE_BAR_AXIS_PELVIS,
+    collision_aware: bool = True,
+    self_collision_margin: float = 0.04,
+    sphere_config_path: str | Path | None = None,
+) -> RetreatPlan:
+    """Withdraw the released palm straight back from the handle.
+
+    Runs the **same Cartesian-line optimizer the opening uses**, so it inherits node-0
+    equality on the measured start, the raw-bound/margin split, the joint-step limit and
+    the self-collision constraints. The only difference is where the tool is asked to go:
+    away along :func:`retreat_axis` instead of along the door's travel.
+
+    ``initial_position`` is the measured post-release configuration, so nothing here
+    assumes the nominal base placement or a closed door -- the geometry follows wherever
+    the opening actually ended.
+    """
+    if distance <= 0.0 or duration <= 0.0:
+        raise ValueError("Retreat distance and duration must be positive")
+    initial_position = _validate_start(kinematics, initial_position, initial_bound_tolerance)
+    axis = retreat_axis(kinematics, initial_position)
+    travel = np.linspace(0.0, distance, nodes)
+    joint_positions, position_error, orientation_error = _solve_cartesian_line(
+        kinematics, initial_position, axis=axis, travel=travel,
+        max_joint_step=max_joint_step, joint_limit_margin=joint_limit_margin,
+        waist_yaw_weight=waist_yaw_weight, waist_roll_weight=waist_roll_weight,
+        waist_pitch_weight=waist_pitch_weight, shoulder_motion_weight=shoulder_motion_weight,
+        orientation_weight=orientation_weight, free_axis_weight=free_axis_weight,
+        free_axis_pelvis=free_axis_pelvis, collision_aware=collision_aware,
+        self_collision_margin=self_collision_margin,
+        sphere_config_path=sphere_config_path or default_sphere_config_path(),
+        handoff_clip=handoff_clip, initial_bound_tolerance=initial_bound_tolerance,
+        handoff_extra_margin=handoff_extra_margin,
+    )
+    return RetreatPlan(
+        times=np.linspace(0.0, duration, nodes),
+        joint_names=kinematics.joint_names,
+        joint_positions=joint_positions,
+        axis=axis, travel=travel,
+        maximum_position_error=position_error,
+        maximum_orientation_error=orientation_error,
     )

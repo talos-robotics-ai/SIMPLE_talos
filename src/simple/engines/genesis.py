@@ -212,6 +212,8 @@ class MujocoStateSnapshot:
     ground: BodyState | None = None
     articulated_base: BodyState | None = None
     articulated_joints: Dict[str, float] = field(default_factory=dict)
+    #: World pose of every MuJoCo body that drives a :class:`~simple.core.asset.VisualOverride`.
+    visual_overrides: Dict[str, BodyState] = field(default_factory=dict)
 
 
 class MujocoRenderState:
@@ -293,6 +295,7 @@ def snapshot_from_mujoco(
     primitive_bodies: Sequence[str] = (),
     camera_names: Sequence[str] = (),
     articulated_base_body: str | None = None,
+    visual_override_bodies: Sequence[str] = (),
     ground_geom: str | None = "ground",
 ) -> MujocoStateSnapshot:
     """Extract the MuJoCo state that drives the Genesis visual twin.
@@ -352,6 +355,20 @@ def snapshot_from_mujoco(
         transform[:3, 3] = np.asarray(render_data.cam_xpos[cam_id], dtype=np.float64)
         cameras[cam_name] = CameraState(transform=transform, fovy=float(mj_model.cam_fovy[cam_id]))
 
+    visual_overrides: Dict[str, BodyState] = {}
+    for body_name in visual_override_bodies:
+        try:
+            visual_overrides[body_name] = _mj_body_state(render_data, body_name)
+        except KeyError:
+            known = [
+                mujoco.mj_id2name(mj_model, mujoco.mjtObj.mjOBJ_BODY, i)
+                for i in range(mj_model.nbody)
+            ]
+            raise KeyError(
+                f"[genesis] visual override targets MuJoCo body '{body_name}', which does "
+                f"not exist in the compiled model (bodies: {sorted(n for n in known if n)})"
+            ) from None
+
     articulated_base = None
     articulated_joints: Dict[str, float] = {}
     if articulated_base_body is not None:
@@ -377,6 +394,7 @@ def snapshot_from_mujoco(
         ground=ground,
         articulated_base=articulated_base,
         articulated_joints=articulated_joints,
+        visual_overrides=visual_overrides,
     )
 
 
@@ -629,6 +647,18 @@ class GenesisSimulator(Simulator):
         the target/distractors between episodes does not require rebuilding the scene
         (Isaac Sim uses the same trick). Falls back to the current layout when the task
         does not implement ``preload_objects``.
+
+    Notes
+    -----
+    **Per-body visual overrides.** An asset may declare
+    :class:`~simple.core.asset.VisualOverride` entries to have a standalone mesh rendered
+    for one of its MuJoCo bodies instead of that body's MJCF geoms. The override is
+    render-only -- it has no collision, no joints and never feeds back into MuJoCo -- and
+    is placed at ``T_world_body @ T_body_visual`` inside the same single state-sync pass
+    every other entity uses, so it tracks the physics exactly without any extra
+    MuJoCo->Genesis traffic. When an asset declares overrides, its MJCF entity is still
+    built (links and joints keep working) but with ``visualization=False``, so the same
+    geometry is never drawn twice. Assets that declare nothing are untouched.
     """
 
     RENDERERS = ("raster", "raytracer", "batch", "nyx")
@@ -686,6 +716,11 @@ class GenesisSimulator(Simulator):
         self._object_pool: Dict[str, List[_ObjectSlot]] = {}
         self.primitives: Dict[str, Any] = {}
         self.cameras: Dict[str, Any] = {}
+        # MuJoCo body name -> render-only Genesis entity, and the constant T_body_visual
+        # each one is placed with. Both empty unless an asset declares visual overrides.
+        self.visual_overrides: Dict[str, Any] = {}
+        self._visual_override_offsets: Dict[str, np.ndarray] = {}
+        self._visual_override_poses: Dict[str, Tuple[bytes, bytes]] = {}
         self._robot_joint_map: JointQPosMap | None = None
         self._articulated_joint_map: JointQPosMap | None = None
         self._robot_anchor: EntityAnchor | None = None
@@ -713,6 +748,9 @@ class GenesisSimulator(Simulator):
         self._object_pool = {}
         self.primitives = {}
         self.cameras = {}
+        self.visual_overrides = {}
+        self._visual_override_offsets = {}
+        self._visual_override_poses = {}
         self._signature = None
         self._render_state = None
 
@@ -796,6 +834,45 @@ class GenesisSimulator(Simulator):
                 return actor
         return None
 
+    def _visual_override_specs(self) -> "Dict[str, Any]":
+        """``{MuJoCo body: VisualOverride}`` declared by the layout's assets.
+
+        Asset-agnostic on purpose: any actor whose asset exposes a ``visual_overrides``
+        attribute contributes, so a second articulated asset (or a rigid one) opts in by
+        declaring the metadata and changes nothing here. Two assets claiming the same
+        MuJoCo body is a scene-authoring error, not something to silently resolve.
+        """
+        specs: Dict[str, Any] = {}
+        owners: Dict[str, str] = {}
+        for actor_name, actor in self.task.layout.actors.items():
+            asset = getattr(actor, "asset", None)
+            for override in getattr(asset, "visual_overrides", ()) or ():
+                if override.body in specs:
+                    raise ValueError(
+                        f"[genesis] MuJoCo body '{override.body}' is claimed by visual "
+                        f"overrides from both '{owners[override.body]}' and '{actor_name}'"
+                    )
+                specs[override.body] = override
+                owners[override.body] = actor_name
+        return specs
+
+    @staticmethod
+    def _resolve_visual_override_path(body: str, spec) -> str:
+        """Locate an override's mesh, saying which body wanted it when it is missing."""
+        from simple.utils import resolve_data_path
+
+        try:
+            return str(resolve_data_path(spec.path))
+        except FileNotFoundError as exc:
+            raise FileNotFoundError(
+                f"[genesis] visual override for MuJoCo body '{body}' points at "
+                f"'{spec.path}', which does not exist under the data directory ({exc})"
+            ) from None
+
+    def _asset_declares_visual_overrides(self, actor) -> bool:
+        """Whether this actor's asset renders through overrides instead of its own MJCF."""
+        return bool(getattr(getattr(actor, "asset", None), "visual_overrides", ()) or ())
+
     def _structural_signature(self) -> tuple:
         """Everything that cannot be changed after ``Scene.build()``."""
         from simple.utils import resolve_data_path
@@ -827,6 +904,16 @@ class GenesisSimulator(Simulator):
             primitives,
             cameras,
             str(resolve_data_path(articulated.asset.mjcf_path, auto_download=True)) if articulated else None,
+            tuple(
+                (
+                    body,
+                    self._resolve_visual_override_path(body, spec),
+                    spec.pos,
+                    spec.quat,
+                    float(spec.scale),
+                )
+                for body, spec in sorted(self._visual_override_specs().items())
+            ),
             self.renderer_name,
         )
 
@@ -853,10 +940,11 @@ class GenesisSimulator(Simulator):
 
         # Visualization-only material for every entity: Genesis owns no dynamics here.
         #
-        # TEMPORARY NYX COMPATIBILITY WORKAROUND: the Nyx plugin (gs-nyx-plugin 0.1.5)
-        # uploads its per-frame transforms from `scene.rigid_solver.dyn_state.vgeoms` and
-        # treats only `RigidEntity` instances as exportable, so a kinematic scene hands it a
-        # one-row transform buffer for N visual geoms and the native renderer segfaults.
+        # TEMPORARY NYX COMPATIBILITY WORKAROUND: the Nyx plugin (checked through
+        # gs-nyx-plugin 0.1.6) uploads its per-frame transforms from
+        # `scene.rigid_solver.dyn_state.vgeoms` and treats only `RigidEntity` instances as
+        # exportable, so a kinematic scene hands it a one-row transform buffer for N visual
+        # geoms and the native renderer segfaults.
         # Until the plugin reads the kinematic solver, Nyx mode builds Rigid entities and
         # relies on the counter-based invariant (never stepped, checked every step in
         # `step()`), while the raster path keeps the stronger structural guarantee.
@@ -907,14 +995,44 @@ class GenesisSimulator(Simulator):
         articulated_actor = self._articulated_actor()
         if articulated_actor is not None:
             articulated_mjcf = resolve_data_path(articulated_actor.asset.mjcf_path, auto_download=True)
+            # An asset that declares visual overrides renders through them *instead of* its
+            # MJCF geoms, never both (that would z-fight two copies of the same machine).
+            # The entity is still built, with `visualization=False`: it keeps its links and
+            # joints, so the state bridge, `get_states()` and `compare_link_transforms()`
+            # are unchanged, and contributes zero visual geoms.
+            renders_own_mjcf = not self._asset_declares_visual_overrides(articulated_actor)
             self.articulated = self.scene.add_entity(
                 gs.morphs.MJCF(
                     file=str(articulated_mjcf),
                     collision=False,
+                    visualization=renders_own_mjcf,
                     requires_jac_and_IK=False,
                 ),
                 material=kinematic,
             )
+
+        # 5b. per-body visual overrides: render-only meshes pinned to a MuJoCo body.
+        #     They carry no collision and no joints -- `set_states` writes their world pose
+        #     from the body MuJoCo reports, so they cannot influence physics even in
+        #     principle.
+        self.visual_overrides = {}
+        self._visual_override_offsets = {}
+        self._visual_override_poses = {}
+        for body_name, spec in sorted(self._visual_override_specs().items()):
+            visual_path = self._resolve_visual_override_path(body_name, spec)
+            self.visual_overrides[body_name] = self.scene.add_entity(
+                gs.morphs.Mesh(
+                    file=visual_path,
+                    collision=False,
+                    fixed=True,
+                    decimate=False,
+                    convexify=False,
+                    group_by_material=True,  # keep one Genesis surface per glTF material
+                    scale=float(spec.scale),
+                ),
+                material=kinematic,
+            )
+            self._visual_override_offsets[body_name] = _pose_to_matrix(spec.pos, spec.quat)
 
         # 6. cameras (poses are overwritten from MuJoCo on every step)
         self.cameras = {}
@@ -1223,6 +1341,7 @@ class GenesisSimulator(Simulator):
             articulated_base_body=(
                 self._articulated_anchor.link_name if self._articulated_anchor is not None else None
             ),
+            visual_override_bodies=tuple(self.visual_overrides),
         )
 
     def object_body_names(self, mujoco_env: "MujocoSimulator") -> Dict[str, str]:
@@ -1296,6 +1415,34 @@ class GenesisSimulator(Simulator):
                 assert self._articulated_joint_map is not None
                 indices, values = self._articulated_joint_map.resolve(states.articulated_joints)
                 self.articulated.set_qpos(np.asarray(values, dtype=np.float64), qs_idx_local=indices)
+
+        # 4b. visual overrides: T_world_visual = T_world_body @ T_body_visual. The body
+        #     pose is whatever MuJoCo computed, so the visual tracks the physics exactly;
+        #     no joint value is read and no forward kinematics is redone here.
+        for body_name, entity in self.visual_overrides.items():
+            body_state = states.visual_overrides.get(body_name)
+            if body_state is None:
+                raise KeyError(
+                    f"[genesis] no MuJoCo body state for visual override '{body_name}'; "
+                    f"it would render from a stale pose (have: "
+                    f"{sorted(states.visual_overrides)})"
+                )
+            world = _pose_to_matrix(body_state.pos, body_state.quat) @ (
+                self._visual_override_offsets[body_name]
+            )
+            pos, quat = _matrix_to_pose(world)
+            # Writing a pose re-transforms the entity's whole vertex buffer, which for a
+            # render mesh is most of the scene's geometry. A body that did not move this
+            # frame -- the usual case for the static half of an articulated asset -- needs
+            # no write at all. MuJoCo reports a bit-identical pose for a body nothing
+            # touched, so exact comparison is the right test; the cache is dropped whenever
+            # the scene is rebuilt.
+            key = (pos.tobytes(), quat.tobytes())
+            if self._visual_override_poses.get(body_name) == key:
+                continue
+            entity.set_pos(pos, relative=False)
+            entity.set_quat(quat, relative=False)
+            self._visual_override_poses[body_name] = key
 
         # 5. cameras follow the MuJoCo camera state (mounted cameras included)
         missing = [

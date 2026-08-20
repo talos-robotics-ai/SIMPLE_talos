@@ -1,0 +1,457 @@
+{
+ "edges": [
+  {
+   "from": "simple",
+   "to": "simple.evals",
+   "count": 1
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.constants",
+   "count": 4
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.core",
+   "count": 18
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.datagen",
+   "count": 2
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.envs",
+   "count": 2
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.grasps",
+   "count": 2
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.mp",
+   "count": 3
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.robots",
+   "count": 11
+  },
+  {
+   "from": "simple.agents",
+   "to": "simple.teleop",
+   "count": 9
+  },
+  {
+   "from": "simple.assets",
+   "to": "simple.core",
+   "count": 16
+  },
+  {
+   "from": "simple.assets",
+   "to": "simple.utils",
+   "count": 5
+  },
+  {
+   "from": "simple.baselines",
+   "to": "simple.agents",
+   "count": 28
+  },
+  {
+   "from": "simple.baselines",
+   "to": "simple.constants",
+   "count": 9
+  },
+  {
+   "from": "simple.baselines",
+   "to": "simple.core",
+   "count": 26
+  },
+  {
+   "from": "simple.baselines",
+   "to": "simple.envs",
+   "count": 9
+  },
+  {
+   "from": "simple.baselines",
+   "to": "simple.robots",
+   "count": 16
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.agents",
+   "count": 9
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.args",
+   "count": 1
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.assets",
+   "count": 1
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.core",
+   "count": 4
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.datasets",
+   "count": 7
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.engines",
+   "count": 4
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.envs",
+   "count": 25
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.evals",
+   "count": 4
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.mp",
+   "count": 3
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.robots",
+   "count": 3
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.tasks",
+   "count": 3
+  },
+  {
+   "from": "simple.cli",
+   "to": "simple.utils",
+   "count": 7
+  },
+  {
+   "from": "simple.core",
+   "to": "simple.datagen",
+   "count": 1
+  },
+  {
+   "from": "simple.core",
+   "to": "simple.dr",
+   "count": 3
+  },
+  {
+   "from": "simple.core",
+   "to": "simple.robots",
+   "count": 1
+  },
+  {
+   "from": "simple.core",
+   "to": "simple.sensors",
+   "count": 3
+  },
+  {
+   "from": "simple.core",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.assets",
+   "count": 5
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.core",
+   "count": 26
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.robots",
+   "count": 1
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.scenes",
+   "count": 2
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.sensors",
+   "count": 2
+  },
+  {
+   "from": "simple.dr",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple",
+   "count": 1
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.assets",
+   "count": 2
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.core",
+   "count": 12
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.robots",
+   "count": 1
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.scenes",
+   "count": 2
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.sensors",
+   "count": 1
+  },
+  {
+   "from": "simple.engines",
+   "to": "simple.utils",
+   "count": 4
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.agents",
+   "count": 2
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.constants",
+   "count": 2
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.core",
+   "count": 7
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.engines",
+   "count": 5
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.robots",
+   "count": 4
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.tasks",
+   "count": 1
+  },
+  {
+   "from": "simple.envs",
+   "to": "simple.utils",
+   "count": 2
+  },
+  {
+   "from": "simple.evals",
+   "to": "simple.cli",
+   "count": 1
+  },
+  {
+   "from": "simple.evals",
+   "to": "simple.datasets",
+   "count": 2
+  },
+  {
+   "from": "simple.evals",
+   "to": "simple.envs",
+   "count": 3
+  },
+  {
+   "from": "simple.evals",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.grasps",
+   "to": "simple.core",
+   "count": 6
+  },
+  {
+   "from": "simple.grasps",
+   "to": "simple.robots",
+   "count": 1
+  },
+  {
+   "from": "simple.grasps",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.mp",
+   "to": "simple.assets",
+   "count": 2
+  },
+  {
+   "from": "simple.mp",
+   "to": "simple.constants",
+   "count": 1
+  },
+  {
+   "from": "simple.mp",
+   "to": "simple.core",
+   "count": 7
+  },
+  {
+   "from": "simple.mp",
+   "to": "simple.robots",
+   "count": 1
+  },
+  {
+   "from": "simple.mp",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.objects",
+   "to": "simple.core",
+   "count": 1
+  },
+  {
+   "from": "simple.planning",
+   "to": "simple.robots",
+   "count": 2
+  },
+  {
+   "from": "simple.planning",
+   "to": "simple.utils",
+   "count": 2
+  },
+  {
+   "from": "simple.robots",
+   "to": "simple.core",
+   "count": 33
+  },
+  {
+   "from": "simple.robots",
+   "to": "simple.utils",
+   "count": 10
+  },
+  {
+   "from": "simple.scenes",
+   "to": "simple.core",
+   "count": 5
+  },
+  {
+   "from": "simple.scenes",
+   "to": "simple.utils",
+   "count": 1
+  },
+  {
+   "from": "simple.sensors",
+   "to": "simple.core",
+   "count": 1
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.assets",
+   "count": 89
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.core",
+   "count": 602
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.datagen",
+   "count": 84
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.dr",
+   "count": 263
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.planning",
+   "count": 2
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.robots",
+   "count": 173
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.sensors",
+   "count": 88
+  },
+  {
+   "from": "simple.tasks",
+   "to": "simple.utils",
+   "count": 1
+  }
+ ],
+ "packages": [
+  "simple",
+  "simple.action_primitives",
+  "simple.agents",
+  "simple.args",
+  "simple.assets",
+  "simple.baselines",
+  "simple.benchmarks",
+  "simple.cli",
+  "simple.constants",
+  "simple.core",
+  "simple.datagen",
+  "simple.datasets",
+  "simple.download",
+  "simple.dr",
+  "simple.engines",
+  "simple.envs",
+  "simple.evals",
+  "simple.grasps",
+  "simple.mp",
+  "simple.objects",
+  "simple.observation",
+  "simple.planning",
+  "simple.robots",
+  "simple.scenes",
+  "simple.sensors",
+  "simple.tasks",
+  "simple.teleop",
+  "simple.utils"
+ ],
+ "scc_nontrivial": [
+  [
+   "simple.assets",
+   "simple.core",
+   "simple.dr",
+   "simple.robots",
+   "simple.scenes",
+   "simple.sensors"
+  ],
+  [
+   "simple",
+   "simple.agents",
+   "simple.cli",
+   "simple.engines",
+   "simple.envs",
+   "simple.evals"
+  ]
+ ]
+}

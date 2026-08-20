@@ -103,3 +103,6 @@ MUJOCO_LOG.TXT
 
 # Nyx renderer scene-description cache (written next to the CWD at runtime)
 __nyx_cache__/
+
+
+mc70_assets.zip
