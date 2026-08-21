@@ -297,10 +297,10 @@ def test_probe_never_touches_the_live_state():
         "act": data.act.copy(), "qfrc_applied": data.qfrc_applied.copy(),
         "time": float(data.time),
     }
-    ranked = controller.ranked_candidates()
-    assert len(ranked) > 1
-    for entry in ranked[:3]:
-        controller.probe_candidate(entry["chain"], horizon=door.PROBE_HORIZON)
+    trajectory, chain, _ = controller.plan_approach()
+    controller.probe_candidate(
+        chain, horizon=door.PROBE_HORIZON, approach_plan=trajectory
+    )
 
     assert np.array_equal(data.qpos, before["qpos"]), "the probe moved the robot"
     assert np.array_equal(data.qvel, before["qvel"])
@@ -327,8 +327,10 @@ def test_probe_does_not_cheat():
     friction = model.geom_friction.copy()
     handle_pos = model.site_pos[controller._handle_site_id].copy()
 
-    ranked = controller.ranked_candidates()
-    controller.probe_candidate(ranked[0]["chain"], horizon=door.PROBE_HORIZON)
+    trajectory, chain, _ = controller.plan_approach()
+    controller.probe_candidate(
+        chain, horizon=door.PROBE_HORIZON, approach_plan=trajectory
+    )
 
     # the model the probe shares with the episode is untouched: same constraints, same
     # collision masks, same gains, same friction, same handle
@@ -348,8 +350,9 @@ def test_probe_reports_the_measurements_the_gate_uses():
     env = _make(dr_level=1)
     env.reset(seed=0)
     controller = env.unwrapped.controller
+    trajectory, chain, _ = controller.plan_approach()
     report = controller.probe_candidate(
-        controller.ranked_candidates()[0]["chain"], horizon=door.PROBE_HORIZON
+        chain, horizon=door.PROBE_HORIZON, approach_plan=trajectory
     )
     assert set(report) >= {
         "contacts", "digits", "links", "penetration", "palm", "persistence",
@@ -363,15 +366,15 @@ def test_probe_reports_the_measurements_the_gate_uses():
     env.close()
 
 
-def test_selection_records_which_candidate_was_probed_and_why():
+def test_motiongen_endpoint_is_screened_and_probed():
     env = _make(dr_level=1)
     env.reset(seed=3)
     controller = env.unwrapped.controller
     controller.solve_pregrasp()
     report = controller.pregrasp_report
-    assert report["candidates"] >= report["screened"] >= report["probed"] >= 1
+    assert report["candidates"] == report["screened"] == report["probed"] == 1
     assert report["viable"] >= 1
-    assert report["selected_rank"] is not None
+    assert report["motion_gen"]["reachability"] == "motion_gen_cartesian_ik"
     assert report["probe_horizon"] > 0.0 and report["probe_seconds"] > 0.0
     env.close()
 
@@ -381,27 +384,16 @@ def test_selection_records_which_candidate_was_probed_and_why():
 # ---------------------------------------------------------------------------------------
 
 
-def test_reset_seed_is_reproducible_with_a_fresh_solver():
-    """Same seed, same pregrasp -- when cuRobo's solver is not carried between episodes.
-
-    The solver is normally reused for the whole process, which is worth ~20 s an episode
-    but makes the returned branch depend on how many solves preceded it. With the reuse
-    off, a seed reproduces its pregrasp to GPU float noise.
-    """
-    from simple.tasks.h2_open_cnc_door import H2OpenCNCDoorTask
-
+def test_reset_seed_is_reproducible_with_motiongen():
+    """The same Cartesian query and fixed MotionGen seed reproduce the endpoint."""
     results = []
-    try:
-        H2OpenCNCDoorTask.persistent_ik_solver = False
-        for _ in range(2):
-            env = _make()
-            env.reset(seed=0)
-            controller = env.unwrapped.controller
-            controller.substep()  # runs INITIALIZE, which solves the pregrasp IK
-            results.append(controller._approach_goal.copy())
-            env.close()
-    finally:
-        H2OpenCNCDoorTask.persistent_ik_solver = None
+    for _ in range(2):
+        env = _make()
+        env.reset(seed=0)
+        controller = env.unwrapped.controller
+        controller.substep()  # MotionGen owns Cartesian IK and trajectory optimization
+        results.append(controller._approach_goal.copy())
+        env.close()
     assert np.abs(results[0] - results[1]).max() < 1e-4
 
 

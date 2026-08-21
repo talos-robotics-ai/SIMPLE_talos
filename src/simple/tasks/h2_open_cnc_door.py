@@ -26,6 +26,7 @@ from __future__ import annotations
 from dataclasses import dataclass
 import time
 from enum import Enum, auto
+from pathlib import Path
 from typing import Any, Dict, List, Tuple
 
 import numpy as np
@@ -33,7 +34,8 @@ from gymnasium import spaces
 
 from simple.assets.asset_manager import AssetManager
 from simple.assets.mc70 import (
-    DOOR_ACTUATOR, DOOR_BODY, DOOR_JOINT, HANDLE_SITE, MC70Asset, STATIC_BODY,
+    DOOR_ACTUATOR, DOOR_BODY, DOOR_JOINT, HANDLE_COLLISION_MESHES, HANDLE_SITE,
+    MC70Asset, STATIC_BODY,
 )
 from simple.core.action import ActionCmd
 from simple.core.actor import Light
@@ -213,16 +215,6 @@ class DoorTaskDR:
         }
 
 
-#: How many cuRobo IK branches to rank.
-#:
-#: Level 0 used to take a single unranked branch, which meant the physical probe could only
-#: accept it or abort the episode -- there was nothing to select between, and a poor grasp
-#: had no competition. Six gives the probe a real choice at the nominal task while staying
-#: cheap: the probe already stops after ``PROBE_TOP_K`` viable candidates, so the extra cost
-#: is the kinematic screen (microseconds) for the branches that are never probed.
-IK_CANDIDATES_BY_LEVEL = {0: 6}
-IK_CANDIDATES_DEFAULT = 12
-
 #: The validated nominal pregrasp, in OPENING_CHAIN order. Candidates are scored partly by
 #: how close they stay to it, because it is the posture the whole pipeline was tuned on.
 #: Re-measured when the hand was rolled about the bar (:data:`PREGRASP_BAR_ANGLE`); the
@@ -243,7 +235,7 @@ SCORE_WEIGHTS = {
 SCORE_MARGIN_TARGET = 0.15
 
 #: Pregrasp screening thresholds, from measured nominal episodes.
-PREGRASP_MAX_POSITION_ERROR = 0.03      # m, palm vs its target after the blend
+PREGRASP_MAX_POSITION_ERROR = 0.03      # m, palm vs its target after the planned approach
 PREGRASP_MAX_ORIENTATION_ERROR = 0.35   # rad
 PREGRASP_MAX_PENETRATION = 2e-3         # m, along the whole approach
 
@@ -253,7 +245,7 @@ PROBE_SETTLE = 0.20
 #: Probe sampling stride, in physics steps (25 steps = 50 ms).
 PROBE_SAMPLE_STRIDE = 25
 
-#: How many kinematically-screened branches get a physical probe, and for how long.
+#: How long the MotionGen endpoint's physical probe runs.
 #:
 #: The horizon is the *whole* closure ramp. A shorter one was used when the only questions
 #: were contact counts, but the probe now measures the force the closure stores against the
@@ -262,16 +254,6 @@ PROBE_SAMPLE_STRIDE = 25
 #: bar with five digits. Running the full ramp costs about 20 % more probe wall time and
 #: makes the force reading the same quantity the grasp gate will later measure for real.
 #:
-#: Top-3 because the probe reorders rather than filters: all branches share the same tool
-#: pose (they differ only in the arm's null space), so probing three is enough to find one
-#: whose fingers actually wrap the bar. 16/16 calibration seeds found a viable branch
-#: inside the first three.
-PROBE_TOP_K = 3
-#: If none of the top-K is viable the search extends this deep before giving up. Measured
-#: need: for one calibration sample the top-ranked branch fails the probe *and* the real
-#: grasp, while ranks 8 and 11 both work -- viable branches can sit well down the
-#: kinematic ranking, and a probe costs 0.93 s against 33 s for a wasted episode.
-PROBE_MAX_PROBES = 8
 PROBE_HORIZON = 2.0
 
 #: Probe viability thresholds. The contact-shape bounds below were set from 16 matched
@@ -626,15 +608,9 @@ class H2OpenCNCDoorTask(Task):
     debug_camera: str = "external"
 
     #: The agent that drives this task. The datagen CLI uses it instead of its default
-    #: motion-planner agent, which plans free-space grasps and has nothing to do here.
+    #: motion-planner agent because MotionGen is only the approach stage here; physical
+    #: grasp selection and the constrained door-opening controller remain task-specific.
     agent_cls: str = "simple.tasks.h2_open_cnc_door:H2DoorAgent"
-
-    #: Reuse one cuRobo IK solver for the whole process (~20 s an episode saved). ``None``
-    #: means *auto*: off at dr_level 0 and on above it. Level 0 is the reproducible nominal
-    #: path and takes a single unranked IK branch, so it must not inherit solver state from
-    #: whatever ran before it; a level-1 campaign ranks and gates a pool of branches, which
-    #: is exactly what makes the reuse safe there. See ``_ik_solver`` for the measurements.
-    persistent_ik_solver: bool | None = None
 
     robot_cfg: Dict[str, Any] = dict(uid="h2_inspire")
     sensor_cfgs: Dict[str, Any] = {}
@@ -924,12 +900,23 @@ def hand_closure_targets(alpha: float) -> Dict[str, float]:
     }
 
 
-#: cuRobo's random-restart seed. Constant so the candidate pool is reproducible and
-#: independent of which episode happened to build the solver.
+#: cuRobo's random-restart seed, kept fixed so planning is reproducible.
 NOMINAL_IK_SEED = 1531
 
-#: Process-wide cuRobo IK solver. Immutable configuration, ~20 s to build.
-_IK_SOLVER = None
+#: Process-wide cuRobo MotionGen instance. As in SIMPLE's G1 planner, the expensive CUDA
+#: planning stack is built once and its collision world is updated for each episode.
+_MOTION_GEN = None
+
+#: The MC70 collision geometry does not change between episodes. It is consolidated into
+#: one static-machine mesh and one door mesh so cuRobo needs two cache slots rather than
+#: one slot for every convex piece in the MJCF.
+_MC70_COLLISION_GEOMETRY = None
+
+#: Match the G1 datagen planner: a dense 10 ms interpolated trajectory, 12 trajectory-
+#: optimization seeds and up to 100 attempts (with cuRobo's graph fallback).
+MOTION_GEN_INTERPOLATION_DT = 0.01
+MOTION_GEN_TRAJOPT_SEEDS = 12
+MOTION_GEN_MAX_ATTEMPTS = 100
 
 
 class H2DoorOpeningController:
@@ -972,13 +959,8 @@ class H2DoorOpeningController:
         self._cleanup_contacts: List[str] = []
         self._cleanup_tracking: List[float] = []
         self.pregrasp_report: Dict[str, Any] = {}
-        # cuRobo's own seed is a *constant* at every DR level, not the episode seed. Two
-        # reasons: the solver is built once per process, so an episode-dependent seed would
-        # make every later episode inherit whichever one happened to build it; and the
-        # candidate pool is already deterministic given the goal, so episode variation
-        # should come from the sampled task geometry rather than from the solver's random
-        # restarts. The pool is ranked (see solve_pregrasp), so this is not the level-0
-        # "trust one branch" behaviour -- it is a fixed, reproducible set to choose from.
+        # MotionGen's seed is constant at every DR level. Episode variation should come
+        # from the sampled task geometry, not from unrelated planning randomness.
         self.ik_seed = NOMINAL_IK_SEED
         self.config = task.config
         self.verbose = verbose
@@ -1050,6 +1032,7 @@ class H2DoorOpeningController:
         chain_limits = build_h2_opening_kinematics()
         self._chain_limits = (chain_limits.lower.copy(), chain_limits.upper.copy())
         self._approach_goal: np.ndarray | None = None
+        self._approach_plan: np.ndarray | None = None
         self._mujoco = mujoco
 
     # -- setup -------------------------------------------------------------------------
@@ -1479,43 +1462,197 @@ class H2DoorOpeningController:
         )
         return position, about_bar @ rotation
 
-    def _ik_solver(self):
-        """The cuRobo IK solver.
+    @staticmethod
+    def _load_mc70_collision_geometry() -> Dict[str, Tuple[np.ndarray, np.ndarray]]:
+        """Load and consolidate the MC70's convex collision pieces by moving body.
 
-        Its configuration is immutable -- same robot, same thresholds, same fixed seed --
-        so it is built once per process and reused, which is worth ~20 s an episode.
-
-        **The reuse costs per-seed reproducibility.** cuRobo's IK carries internal state
-        across calls, so the candidate pool an episode sees depends on how many solves ran
-        before it; re-seeding torch does not reset it (measured: two identical resets still
-        differ by 0.32 rad in the returned branch). A *campaign* is still reproducible --
-        same seeds in the same order in one process give the same episodes -- but replaying
-        one seed on its own may pick a different branch. That is why the pool is ranked and
-        gated rather than trusted. Set ``H2OpenCNCDoorTask.persistent_ik_solver = False``
-        to trade the 20 s back for per-seed reproducibility.
+        The source OBJ vertices are expressed in the corresponding MJCF body frame. The
+        body's live pose is supplied separately when the cuRobo world is built, so the
+        same cached vertices work for every randomized robot placement and door position.
+        The handle pieces are deliberately omitted: touching the handle is the terminal
+        condition of the approach, not an obstacle violation. MuJoCo remains responsible
+        for validating that allowed contact and for rejecting contact with the door panel.
         """
-        global _IK_SOLVER
-        persistent = getattr(self.task, "persistent_ik_solver", None)
-        if persistent is None:
-            persistent = self.task.dr.level > 0
-        if not persistent:
-            _IK_SOLVER = None
-        if _IK_SOLVER is None:
-            from curobo.types.base import TensorDeviceType
-            from curobo.types.robot import RobotConfig
-            from curobo.wrap.reacher.ik_solver import IKSolver, IKSolverConfig
+        global _MC70_COLLISION_GEOMETRY
+        if _MC70_COLLISION_GEOMETRY is not None:
+            return _MC70_COLLISION_GEOMETRY
 
-            tensor_args = TensorDeviceType()
-            config = RobotConfig.from_dict(H2Inspire.curobo_robot_cfg(), tensor_args)
-            _IK_SOLVER = IKSolver(
-                IKSolverConfig.load_from_robot_config(
-                    config, None, rotation_threshold=0.05, position_threshold=0.005,
-                    num_seeds=50, self_collision_check=True, self_collision_opt=True,
-                    tensor_args=tensor_args, use_cuda_graph=False,
-                    seed=self.ik_seed, use_fixed_samples=True,
+        import trimesh
+        from simple.utils import resolve_data_path
+
+        root = Path(resolve_data_path("assets/mc70"))
+        handle_names = set(HANDLE_COLLISION_MESHES)
+        groups = {
+            STATIC_BODY: sorted((root / "mc70_static").glob("mc70_static_collision_*.obj")),
+            DOOR_BODY: [
+                path for path in sorted(
+                    (root / "mc70_door").glob("mc70_door_collision_*.obj")
                 )
+                if path.stem not in handle_names
+            ],
+        }
+        geometry: Dict[str, Tuple[np.ndarray, np.ndarray]] = {}
+        for body, paths in groups.items():
+            if not paths:
+                raise RuntimeError(f"no MC70 collision meshes found for {body}")
+            pieces = [trimesh.load_mesh(path, process=False) for path in paths]
+            combined = trimesh.util.concatenate(pieces)
+            geometry[body] = (
+                np.asarray(combined.vertices, dtype=np.float32),
+                np.asarray(combined.faces, dtype=np.int32),
             )
-        return _IK_SOLVER
+        _MC70_COLLISION_GEOMETRY = geometry
+        return geometry
+
+    def _body_pose_in_pelvis(self, body_name: str) -> List[float]:
+        """Return a live MuJoCo body pose in cuRobo's pelvis frame, as ``xyz+wxyz``."""
+        world_position = np.asarray(self.data.body(body_name).xpos, dtype=float)
+        world_rotation = np.asarray(self.data.body(body_name).xmat, dtype=float).reshape(3, 3)
+        pelvis_position, pelvis_rotation = self._pelvis_frame()
+        position = pelvis_rotation.T @ (world_position - pelvis_position)
+        rotation = pelvis_rotation.T @ world_rotation
+        quaternion = np.empty(4, dtype=float)
+        self._mujoco.mju_mat2Quat(quaternion, rotation.reshape(-1))
+        return np.concatenate((position, quaternion)).tolist()
+
+    def _motion_gen_world(self):
+        """Build the current two-body MC70 collision world for cuRobo MotionGen."""
+        from curobo.geom.types import Mesh, WorldConfig
+
+        geometry = self._load_mc70_collision_geometry()
+        meshes = []
+        for body_name in (STATIC_BODY, DOOR_BODY):
+            vertices, faces = geometry[body_name]
+            meshes.append(Mesh(
+                name=f"h2_door_{body_name}",
+                pose=self._body_pose_in_pelvis(body_name),
+                vertices=vertices,
+                faces=faces,
+            ))
+        return WorldConfig(mesh=meshes)
+
+    def _motion_gen(self):
+        """Return the G1-style cuRobo MotionGen stack with the live MC70 world loaded."""
+        global _MOTION_GEN
+
+        import torch
+        from curobo.geom.types import WorldConfig
+        from curobo.types.base import TensorDeviceType
+        from curobo.types.robot import RobotConfig
+        from curobo.wrap.reacher.motion_gen import MotionGen, MotionGenConfig
+
+        if _MOTION_GEN is None:
+            tensor_args = TensorDeviceType()
+            robot_config = RobotConfig.from_dict(H2Inspire.curobo_robot_cfg(), tensor_args)
+            _MOTION_GEN = MotionGen(MotionGenConfig.load_from_robot_config(
+                robot_config,
+                world_model=WorldConfig(),
+                tensor_args=tensor_args,
+                num_trajopt_seeds=MOTION_GEN_TRAJOPT_SEEDS,
+                interpolation_dt=MOTION_GEN_INTERPOLATION_DT,
+                interpolation_steps=1000,
+                collision_cache={"obb": 1, "mesh": 2},
+                collision_activation_distance=torch.tensor(
+                    [0.01], device=tensor_args.device, dtype=torch.float32
+                ),
+                cspace_threshold=0.005,
+                ik_opt_iters=200,
+                grad_trajopt_iters=200,
+                self_collision_check=True,
+                self_collision_opt=True,
+                use_cuda_graph=False,
+            ))
+        _MOTION_GEN.update_world(self._motion_gen_world())
+        return _MOTION_GEN
+
+    def plan_approach(self) -> Tuple[np.ndarray, np.ndarray, Dict[str, Any]]:
+        """Plan to the Cartesian pregrasp with the same MotionGen flow used by G1.
+
+        Reachability is not solved in a separate IK stage. MotionGen receives the current
+        joint state and the palm pose, runs its own collision-aware IK, then optimizes the
+        complete approach trajectory. The endpoint branch is therefore the branch that the
+        motion planner actually found reachable from the current state.
+        """
+        import mujoco
+        import torch
+        from curobo.types.base import TensorDeviceType
+        from curobo.types.math import Pose as CuroboPose
+        from curobo.types.state import JointState
+        from curobo.wrap.reacher.motion_gen import MotionGenPlanConfig
+
+        motion_gen = self._motion_gen()
+        joint_names = list(motion_gen.joint_names)
+        chain_index = {name: index for index, name in enumerate(OPENING_CHAIN)}
+        missing = [name for name in joint_names if name not in chain_index]
+        if missing:
+            raise RuntimeError(f"MotionGen returned joints outside the H2 opening chain: {missing}")
+
+        start_chain = self._approach_start
+        start = np.asarray([start_chain[chain_index[name]] for name in joint_names], dtype=np.float32)
+        tensor_args = TensorDeviceType()
+        start_state = JointState.from_position(
+            tensor_args.to_device(torch.from_numpy(start).unsqueeze(0)), joint_names=joint_names
+        )
+
+        goal_position, goal_rotation = self._pregrasp_target_pose()
+        goal_quaternion = np.empty(4, dtype=float)
+        mujoco.mju_mat2Quat(goal_quaternion, goal_rotation.reshape(-1))
+        goal_pose = CuroboPose(
+            position=torch.tensor(
+                [goal_position.tolist()], device=tensor_args.device, dtype=torch.float32
+            ),
+            quaternion=torch.tensor(
+                [goal_quaternion.tolist()], device=tensor_args.device, dtype=torch.float32
+            ),
+        )
+
+        torch.manual_seed(self.ik_seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(self.ik_seed)
+        result = motion_gen.plan_single(
+            start_state,
+            goal_pose,
+            plan_config=MotionGenPlanConfig(
+                enable_finetune_trajopt=True,
+                num_trajopt_seeds=MOTION_GEN_TRAJOPT_SEEDS,
+                max_attempts=MOTION_GEN_MAX_ATTEMPTS,
+            ),
+        )
+        if not bool(result.success.item()):
+            raise RuntimeError(f"cuRobo MotionGen found no approach trajectory ({result.status})")
+
+        last_value = result.path_buffer_last_tstep[0]
+        last_step = int(last_value.item() if hasattr(last_value, "item") else last_value)
+        optimized = result.interpolated_plan.trim_trajectory(0, last_step).position
+        positions = optimized.detach().cpu().numpy()
+        if positions.ndim == 3:
+            positions = positions[0]
+
+        trajectory = np.repeat(start_chain[None, :], positions.shape[0], axis=0)
+        for column, name in enumerate(result.interpolated_plan.joint_names):
+            trajectory[:, chain_index[name]] = positions[:, column]
+        chain = trajectory[-1].copy()
+
+        report = {
+            "points": int(trajectory.shape[0]),
+            "solve_time": float(result.solve_time),
+            "status": str(result.status),
+            "world_meshes": 2,
+            "handle_collision_excluded": list(HANDLE_COLLISION_MESHES),
+            "reachability": "motion_gen_cartesian_ik",
+        }
+        return trajectory, chain, report
+
+    @staticmethod
+    def _trajectory_sample(trajectory: np.ndarray, fraction: float) -> np.ndarray:
+        """Linearly sample an already dense MotionGen trajectory by normalized time."""
+        if len(trajectory) == 1:
+            return trajectory[0]
+        coordinate = float(np.clip(fraction, 0.0, 1.0)) * (len(trajectory) - 1)
+        lower = int(np.floor(coordinate))
+        upper = min(lower + 1, len(trajectory) - 1)
+        alpha = coordinate - lower
+        return (1.0 - alpha) * trajectory[lower] + alpha * trajectory[upper]
 
     def _is_expected_approach_contact(self, bodies) -> bool:
         """Is this contact the hand arriving at the handle rather than a collision?
@@ -1555,12 +1692,16 @@ class H2DoorOpeningController:
         score = sum(SCORE_WEIGHTS[key] * terms[key] for key in SCORE_WEIGHTS)
         return score, terms
 
-    def _screen_candidate(self, chain: np.ndarray) -> Tuple[bool, str, Dict[str, float]]:
-        """Fly the approach kinematically and check it is safe and lands on the handle.
+    def _screen_candidate(self, chain: np.ndarray,
+                          trajectory: np.ndarray | None = None
+                          ) -> Tuple[bool, str, Dict[str, float]]:
+        """Fly the planned approach kinematically and verify it in MuJoCo geometry.
 
         Pure kinematics on a scratch ``MjData``: no physics, no effect on the live state,
-        and cheap enough to run for every ranked candidate before committing 33 s of
-        simulation to one.
+        and cheap enough to run after MotionGen before committing a physical probe. A
+        caller that supplies no plan gets the old 21-sample joint blend; this keeps the
+        standalone candidate diagnostics useful, while episode execution always supplies
+        the actual collision-aware trajectory.
         """
         import mujoco
 
@@ -1572,9 +1713,13 @@ class H2DoorOpeningController:
         target_position, target_rotation = self._pregrasp_target_pose()
         worst_penetration = 0.0
         machine_hit = ""
-        for fraction in np.linspace(0.0, 1.0, 21):
-            blended = (1.0 - fraction) * self._approach_start + fraction * chain
-            for name, value in zip(OPENING_CHAIN, blended):
+        samples = trajectory if trajectory is not None else np.asarray([
+            (1.0 - fraction) * self._approach_start + fraction * chain
+            for fraction in np.linspace(0.0, 1.0, 21)
+        ])
+        for sample_index, sample in enumerate(samples):
+            fraction = sample_index / max(len(samples) - 1, 1)
+            for name, value in zip(OPENING_CHAIN, sample):
                 scratch.joint(name).qpos[0] = float(value)
             mujoco.mj_forward(self.model, scratch)
             for index in range(scratch.ncon):
@@ -1644,15 +1789,15 @@ class H2DoorOpeningController:
 
     def probe_candidate(self, chain: np.ndarray, *, horizon: float,
                         settle: float = PROBE_SETTLE,
-                        include_approach: bool = True) -> Dict[str, Any]:
+                        include_approach: bool = True,
+                        approach_plan: np.ndarray | None = None) -> Dict[str, Any]:
         """Short physical rollout of one candidate's grasp, in scratch state.
 
         Real dynamics, real contacts, real compliant closure -- the same control law the
         episode uses, on the same model, with the door pinned exactly as the grasp phase
-        pins it. The only thing simplified is the *approach*: the arm starts at the
-        candidate configuration and settles there under its own gains rather than flying
-        the 3 s blend, because the blend converges to that pose anyway and the probe is
-        about what happens once the fingers close.
+        pins it. When supplied, ``approach_plan`` is the exact MotionGen trajectory that
+        the live episode will execute. Standalone probe callers may omit it and retain the
+        former straight joint blend for diagnostics.
 
         Nothing is welded, repositioned, disabled or force-set: the hand is commanded and
         the contacts are whatever MuJoCo produces.
@@ -1681,7 +1826,11 @@ class H2DoorOpeningController:
             elapsed = step * timestep
             if elapsed < approach:
                 blend = min(elapsed / self.config.approach_duration, 1.0)
-                target = (1.0 - blend) * self._approach_start + blend * chain
+                target = (
+                    self._trajectory_sample(approach_plan, blend)
+                    if approach_plan is not None
+                    else (1.0 - blend) * self._approach_start + blend * chain
+                )
             else:
                 target = chain
             for name, value in zip(OPENING_CHAIN, target):
@@ -1793,123 +1942,73 @@ class H2DoorOpeningController:
         handle = np.asarray(data.site_xpos[self._handle_site_id], dtype=float)
         return float(np.linalg.norm(palm - handle))
 
-    def ranked_candidates(self) -> List[Dict[str, Any]]:
-        """Every IK branch cuRobo returned, scored, ranked and kinematically screened."""
-        import mujoco
-        import torch
-        from curobo.types.base import TensorDeviceType
-        from curobo.types.math import Pose as CuroboPose
-
-        position, rotation = self._pregrasp_target_pose()
-        quaternion = np.empty(4)
-        mujoco.mju_mat2Quat(quaternion, rotation.reshape(-1))
-
-        solver = self._ik_solver()
-        tensor_args = TensorDeviceType()
-        goal = CuroboPose(
-            torch.tensor([position.tolist()], device=tensor_args.device, dtype=torch.float32),
-            torch.tensor([quaternion.tolist()], device=tensor_args.device, dtype=torch.float32),
-        )
-        torch.manual_seed(self.ik_seed)
-        if torch.cuda.is_available():
-            torch.cuda.manual_seed_all(self.ik_seed)
-        wanted = IK_CANDIDATES_BY_LEVEL.get(self.task.dr.level, IK_CANDIDATES_DEFAULT)
-        result = solver.solve_single(goal, return_seeds=wanted)
-        success = result.success[0].detach().cpu().numpy().astype(bool)
-        solutions = result.solution[0].detach().cpu().numpy()
-        if not success.any():
-            raise RuntimeError(
-                f"cuRobo found no pregrasp IK solution for the handle "
-                f"(best position error {float(result.position_error.min()):.4f} m)"
-            )
-
-        ranked = []
-        for index in np.flatnonzero(success):
-            by_name = dict(zip(solver.kinematics.joint_names, solutions[index]))
-            chain = self._approach_start.copy()
-            for slot, name in enumerate(OPENING_CHAIN):
-                if name in by_name:
-                    chain[slot] = float(by_name[name])
-            score, terms = self._score_candidate(chain)
-            ranked.append({"score": score, "seed_index": int(index), "chain": chain,
-                           "terms": terms})
-        ranked.sort(key=lambda entry: entry["score"])
-        for rank, entry in enumerate(ranked):
-            ok, reason, metrics = self._screen_candidate(entry["chain"])
-            entry.update(rank=rank, screen_ok=ok, screen_reason=reason, screen=metrics)
-        return ranked
-
     def solve_pregrasp(self) -> np.ndarray:
-        """Choose a pregrasp: rank the IK branches, screen them, then physically probe.
+        """Plan and validate one G1-style collision-aware Cartesian approach.
 
-        Two stages. **A** is the cheap kinematic ranking and screen. **B** is a short
-        MuJoCo rollout of the top candidates in scratch state, which is what actually
-        decides -- a branch can be kinematically perfect and still fail to close around
-        the bar, and only physics knows which.
+        MotionGen owns both reachability and trajectory generation. Its returned endpoint
+        is verified along the complete trajectory in MuJoCo, then the same trajectory is
+        used by the physical grasp probe and by the live episode.
 
-        Returns the best viable candidate. If none is viable the attempt is rejected here,
-        before the real closure, before CasADi and before the 25 s pull.
+        Returns the endpoint chosen by MotionGen. A planning, geometry or physical-grasp
+        failure rejects the episode before the real closure and CasADi opening.
         """
-        ranked = self.ranked_candidates()
-        screened = [entry for entry in ranked if entry["screen_ok"]]
-        rejections = [
-            {"rank": entry["rank"], "stage": "kinematic", "score": entry["score"],
-             "reason": entry["screen_reason"]}
-            for entry in ranked if not entry["screen_ok"]
-        ]
+        rejections: List[Dict[str, Any]] = []
+        started = time.perf_counter()
+        try:
+            trajectory, chain, motion_report = self.plan_approach()
+        except (RuntimeError, ValueError) as exc:
+            planning_seconds = time.perf_counter() - started
+            rejections.append({"stage": "motion_gen", "reason": str(exc)})
+            self.pregrasp_report = {
+                "candidates": 1, "screened": 0, "probed": 0, "viable": 0,
+                "planning_seconds": planning_seconds, "probe_seconds": 0.0,
+                "rejections": rejections,
+            }
+            raise
+        planning_seconds = time.perf_counter() - started
 
-        probed: List[Dict[str, Any]] = []
-        probe_started = time.perf_counter()
-        for entry in screened[:PROBE_MAX_PROBES]:
-            report = self.probe_candidate(entry["chain"], horizon=PROBE_HORIZON)
-            viable, reasons = probe_viability(report)
-            probed.append({**entry, "probe": report, "probe_viable": viable,
-                           "probe_reasons": reasons})
-            if not viable:
-                rejections.append({"rank": entry["rank"], "stage": "probe",
-                                   "score": entry["score"], "reason": "; ".join(reasons)})
-            # Normally stop after the top-K, which is enough to choose a good branch on
-            # quality. Keep going only when nothing viable has turned up yet.
-            if len(probed) >= PROBE_TOP_K and any(e["probe_viable"] for e in probed):
-                break
-        probe_seconds = time.perf_counter() - probe_started
+        ok, reason, screen = self._screen_candidate(chain, trajectory)
+        if not ok:
+            rejections.append({"stage": "trajectory_screen", "reason": reason})
+            self.pregrasp_report = {
+                "candidates": 1, "screened": 0, "probed": 0, "viable": 0,
+                "planning_seconds": planning_seconds, "probe_seconds": 0.0,
+                "motion_gen": motion_report, "rejections": rejections,
+            }
+            raise RuntimeError(f"MotionGen approach failed MuJoCo validation: {reason}")
 
-        viable = [entry for entry in probed if entry["probe_viable"]]
-        self.pregrasp_report = {
-            "candidates": len(ranked), "screened": len(screened), "probed": len(probed),
-            "viable": len(viable), "probe_seconds": probe_seconds,
-            "probe_horizon": PROBE_HORIZON, "rejections": rejections,
-        }
+        started = time.perf_counter()
+        probe = self.probe_candidate(
+            chain, horizon=PROBE_HORIZON, approach_plan=trajectory
+        )
+        probe_seconds = time.perf_counter() - started
+        viable, reasons = probe_viability(probe)
         if not viable:
-            raise RuntimeError(
-                f"no pregrasp candidate passed the physical probe "
-                f"({len(ranked)} ranked, {len(screened)} screened, {len(probed)} probed); "
-                f"reasons: {[r['reason'] for r in rejections[-3:]]}"
-            )
+            rejections.append({"stage": "probe", "reason": "; ".join(reasons)})
 
-        # Ranked on the mechanics of the probed grasp, not on how many contacts it made.
-        # The previous key was (-digits, -persistence, -contacts, score), which preferred a
-        # hand with five fingertips spread over the bar to one with fewer digits properly
-        # wrapped -- and was blind to the axial preload that decides what the door does when
-        # the pin comes off.
+        score, terms = self._score_candidate(chain)
         opening_force = self.expected_opening_force()
-        for entry in viable:
-            entry["cost"] = grasp_cost(entry["probe"], entry["score"], opening_force)
-        best = min(viable, key=lambda entry: entry["cost"])
-        self.pregrasp_report.update({
-            "selected_rank": best["rank"], "selected_seed_index": best["seed_index"],
-            "score": best["score"], "terms": best["terms"], "screen": best["screen"],
-            "cost": best["cost"],
-            "costs": sorted(round(float(entry["cost"]), 4) for entry in viable),
-            "probe": {key: best["probe"][key] for key in
+        cost = grasp_cost(probe, score, opening_force)
+        self._approach_plan = trajectory
+        self.metrics["motion_gen"] = motion_report
+        self.pregrasp_report = {
+            "candidates": 1, "screened": 1, "probed": 1,
+            "viable": int(viable), "planning_seconds": planning_seconds,
+            "probe_seconds": probe_seconds, "probe_horizon": PROBE_HORIZON,
+            "rejections": rejections,
+            "score": score, "terms": terms, "screen": screen,
+            "motion_gen": motion_report, "cost": cost, "costs": [round(float(cost), 4)],
+            "probe": {key: probe[key] for key in
                       ("contacts", "digits", "persistence", "digits_persistent",
                        "penetration", "palm", "door_creep", "machine_contact",
                        "finger_speed", "thumb", "f_axial", "f_normal", "f_tangent",
                        "axial_ratio", "axial_limit", "grip_capacity", "grip_required",
                        "distal_contacts", "proximal_contacts", "palm_contacts",
                        "opposition_deg", "slip")},
-        })
-        return best["chain"]
+        }
+        if not viable:
+            raise RuntimeError("MotionGen pregrasp failed the physical probe: " + "; ".join(reasons))
+        return chain
 
     # -- the phase machine -------------------------------------------------------------
 
@@ -2014,21 +2113,17 @@ class H2DoorOpeningController:
         self._command_head()
 
         if self.phase is DoorPhase.INITIALIZE:
-            # A caller may pre-select the candidate (calibration harnesses do this so the
-            # probed branch and the executed branch are provably the same one).
-            forced = getattr(self, "_forced_chain", None)
-            self._approach_goal = self.solve_pregrasp() if forced is None else forced
+            self._approach_goal = self.solve_pregrasp()
             self._command_right_hand(PREGRASP_HAND)
             self._enter(DoorPhase.APPROACH)
 
         elif self.phase is DoorPhase.APPROACH:
-            # A timed blend from the initial configuration to the IK solution. The palm
-            # travels through free space in front of the robot; every sample is checked
-            # against real contacts by the task's dense validation test.
+            # Execute the dense collision-aware trajectory produced by cuRobo MotionGen.
+            # It is normalized to the task's established approach duration so the physical
+            # probe and the live compliant controller receive identical timing.
+            assert self._approach_plan is not None
             alpha = min(self._elapsed() / self.config.approach_duration, 1.0)
-            self._command_chain(
-                (1.0 - alpha) * self._approach_start + alpha * self._approach_goal
-            )
+            self._command_chain(self._trajectory_sample(self._approach_plan, alpha))
             self._command_right_hand(PREGRASP_HAND)
             if alpha >= 1.0 and self._elapsed() >= (
                 self.config.approach_duration + self.config.grasp_delay
@@ -2516,10 +2611,10 @@ class H2DoorOpeningController:
 class H2DoorAgent:
     """Drives the door task through SIMPLE's normal datagen loop.
 
-    SIMPLE's default datagen agent plans free-space grasps with cuRobo, which is not what
-    this task does: its policy is the phase machine plus the CasADi trajectory, and it
-    lives on the environment's controller. This adapter exposes that as an agent so the
-    ordinary ``simple.cli.datagen`` path can record it.
+    The approach now uses the same cuRobo MotionGen architecture as G1, but candidate
+    probing, intentional handle contact and the grasp-constrained CasADi opening still
+    belong to this task's phase controller. This adapter exposes that controller through
+    the ordinary ``simple.cli.datagen`` path.
 
     The action it reports is the joint target the controller has commanded, sampled at the
     environment rate. The controller keeps re-evaluating the same trajectory at the physics
@@ -2538,7 +2633,7 @@ class H2DoorAgent:
         return getattr(self.env, "controller", None) if self.env is not None else None
 
     def synthesize(self, *args: Any, **kwargs: Any):
-        """No planning phase: the trajectory is optimized inside the episode."""
+        """Planning is performed by the controller against the episode's live scene."""
         return True
 
     def get_action(self, observation=None, info=None, **kwargs: Any) -> ActionCmd:

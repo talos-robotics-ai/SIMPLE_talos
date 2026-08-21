@@ -314,15 +314,13 @@ def test_ranking_rewards_depth_opposition_and_stillness(scene):
     assert grasp_cost({**base, "proximal_contacts": 2}, 1.0, force) < grasp_cost(base, 1.0, force)
 
 
-def test_level_zero_actually_selects_between_candidates(executed):
+def test_level_zero_uses_motiongen_endpoint(executed):
     _, _, controller, _, _ = executed
     report = controller.pregrasp_report
-    assert report["candidates"] >= 6, "level 0 must offer the probe a real choice"
-    assert report["probed"] >= 2
-    assert report["viable"] >= 1
-    assert "cost" in report and len(report["costs"]) == report["viable"]
-    # ``costs`` is rounded for the record; the winner is the cheapest of them.
-    assert report["cost"] == pytest.approx(min(report["costs"]), abs=1e-4)
+    assert report["candidates"] == report["screened"] == report["probed"] == 1
+    assert report["viable"] == 1
+    assert report["motion_gen"]["reachability"] == "motion_gen_cartesian_ik"
+    assert report["cost"] == pytest.approx(report["costs"][0], abs=1e-4)
 
 
 # ---------------------------------------------------------------------------------------
@@ -379,12 +377,12 @@ def test_grasp_does_not_slip_through_the_pull(executed):
 
 
 # ---------------------------------------------------------------------------------------
-# J-K. Randomization still selects, and rendering still never advances physics
+# J-K. Randomization still plans, and rendering still never advances physics
 # ---------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("seed", [1, 4])
-def test_level_one_selection_still_functions(seed):
+def test_level_one_motiongen_still_functions(seed):
     """A randomized placement must still find a grasp, and it must clear the same bounds."""
     task = H2OpenCNCDoorTask(dr_level=1, seed=seed)
     task.reset(seed=seed)

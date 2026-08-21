@@ -60,23 +60,23 @@ declared `max_episode_steps` is a **floor**, so a generic caller default (the CL
 1000) cannot cut a valid ~971-step episode short.
 
 **Seeding.** `reset(seed=N)` seeds Python, NumPy and torch. At `dr_level=0` there are no
-randomizers, so the scene *and the pregrasp* are nominal for every seed — cuRobo's IK keeps
-its own default seed there, because different IK seeds land in different null-space
-branches and some of them do not grasp. Repeated resets agree to ~1e-5 rad on the pregrasp
-and ~6e-6 m on the final door position; the residual is cuRobo's float32 GPU reduction,
-not the seeding.
+randomizers, so the scene and Cartesian pregrasp target are nominal for every seed.
+MotionGen uses a fixed planning seed; episode variation comes from task geometry rather
+than unrelated solver randomness.
 
 ## Phases
 
 | Phase | What happens |
 | --- | --- |
-| `INITIALIZE` | cuRobo IK for the pregrasp palm pose, derived from the live `door_handle_site` |
-| `APPROACH` | timed blend from the initial pose to that solution, at full actuator gain |
+| `INITIALIZE` | MotionGen receives the live Cartesian pregrasp pose and jointly solves reachability, collision-aware IK and trajectory optimization; the result is checked in MuJoCo and physically probed |
+| `APPROACH` | the dense, collision-aware MotionGen trajectory is tracked at full actuator gain |
 | `GRASP` | the six Inspire master joints ramp to 90 % closure; the door is pinned shut |
 | `OPTIMIZE_OPENING` | CasADi plans the whole opening from the **measured** grasped state |
 | `EXECUTE_OPENING` | the optimized `q(t)` is tracked; the door is released and dragged open |
 | `HOLD` | the final command is held while the plant settles |
-| `SUCCESS` / `FAILED` | judged on the physical `door_slide` value |
+| `DOOR_OPEN_SUCCESS` | the physical `door_slide` success is latched |
+| `RELEASE` / `RETREAT` / `RETURN_HOME` | the hand lets go, withdraws and returns to its initial arm pose |
+| `COMPLETE` / `FAILED` | cleanup completed, or an unrecoverable phase failed |
 
 ## The optimizer
 
@@ -100,11 +100,11 @@ cuRobo and MuJoCo all describe the same robot.
 
 ## Control law
 
-Position targets only: the optimized `q(t)` is linearly interpolated at the current
-simulation time and written to the joints' position actuators, re-evaluated **every physics
-step** so the trajectory the robot receives never depends on the batch size. The model's own
-gains are used (waist 200, shoulder 90/60/20, elbow 60, wrists 4, hand 5), scaled per phase
-against a baseline captured before anything touches them. Gravity is cancelled by writing
+Position targets only: the MotionGen approach and optimized opening `q(t)` are interpolated
+at the current simulation time and written to the joints' position actuators, re-evaluated
+**every physics step** so the trajectory the robot receives never depends on the batch size.
+The model's own gains are used (waist 200, shoulder 90/60/20, elbow 60, wrists 4, hand 5),
+scaled per phase against a baseline captured before anything touches them. Gravity is cancelled by writing
 `qfrc_applied = qfrc_bias` on the ten chain DoFs — without it the wrists at kp 4 cannot hold
 the arm up. Update rate is the physics rate, 500 Hz.
 
@@ -143,12 +143,12 @@ task frames rather than world coordinates:
 | pregrasp standoff | handle approach axis | 0.10 m ±1 cm |
 | door frictionloss | — | 1.0 ±20 % |
 
-At level ≥ 1 the pregrasp is no longer a single cuRobo branch. One `solve_single` call
-returns 12 null-space branches; each is scored (distance from the validated posture, sweep
-length from the start, wrist magnitude, joint-limit headroom), ranked, and screened by
-flying the approach kinematically and checking for machine-body collisions and palm pose
-error. After the physical closure a structured grasp gate measures contacts, distinct
-digits, penetration, palm/handle distance, waist attitude and door creep.
+At every DR level, `MotionGen.plan_single` receives the current joint state and the live
+Cartesian palm target. Its internal IK establishes reachability while trajectory
+optimization checks joint limits, self-collision and the MC70 collision world. The dense
+result is replayed kinematically in MuJoCo and then in a physical scratch probe. After the
+closure, a structured grasp gate measures contacts, distinct digits, penetration,
+palm/handle distance, waist attitude and door creep.
 
 **`demo_valid` is separate from task success.** An episode can pass `door_slide ≥ 0.685 m`
 and still be a poor demonstration; acceptance additionally requires the grasp held for
@@ -163,18 +163,10 @@ python -m simple.cli.datagen simple/H2OpenCNCDoorMP-v0 --dr-level=1 \
 
 ## Known limitations
 
-* **No cleanup phases.** The reference implementation releases, retreats and returns home
-  after the door is open; this port stops at `HOLD`, which is where the task's success is
-  decided.
-* **The approach is a timed joint blend to a cuRobo IK solution**, not a full cuRobo motion
-  plan. It is validated by dense contact checking rather than by a planner.
-* **cuRobo's IK is randomly seeded**, so the pregrasp solution can vary slightly between
-  runs. The outcome does not: repeated runs reach the same final door position.
-* **cuRobo's IK solver is stateful.** It is reused across episodes at level ≥ 1 (worth
-  ~20 s each), which makes the returned branch depend on how many solves preceded it: two
-  identical resets differ by 0.32 rad in the branch, and re-seeding torch does not reset
-  it. A campaign is reproducible end to end (same seeds, same order, one process) but
-  replaying one seed alone may pick a different branch — which is why the pool is ranked
-  and gated. Level 0 rebuilds the solver per episode so the nominal path stays exact;
-  `H2OpenCNCDoorTask.persistent_ik_solver` forces either behaviour.
+* **The handle is an intentional-contact exception in the MotionGen world.** The static
+  machine and door panel use the MC70 collision meshes, while the two handle collision
+  pieces are omitted so the open hand may reach its pregrasp. The resulting trajectory is
+  still checked densely against the complete MuJoCo scene before its physical probe.
+* **MotionGen is process-global**, like the G1 datagen planner. Its expensive CUDA stack is
+  reused while the MC70 obstacle poses are updated for each episode.
 * **No visual randomization** — one camera, flat MC70 materials, fixed lighting.
