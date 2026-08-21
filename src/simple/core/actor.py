@@ -203,8 +203,32 @@ class VisualGrasp(VisualEntity):
             (gripper_right_start, gripper_right_end, (0, 0, 1, 1), 4.0),
         ]
 
+#: Light types every SIMPLE visual backend can express directly, without guessing. A
+#: :class:`Light` whose ``type`` is one of these is taken at face value: its pose is the
+#: world pose and its intensity is renderer-relative. Anything else is treated as a
+#: USD-authored rig (see :class:`Light`).
+RENDERER_LIGHT_TYPES = ("directional", "point", "spot")
+
+
 class Light(Entity):
-    
+    """A scene light.
+
+    Two families of light live behind this one class, told apart by :attr:`type`:
+
+    * **USD-authored rigs** -- ``type`` is a USD light name such as ``"CylinderLight"``.
+      These come from SIMPLE's Isaac Sim heritage: the pose is expressed in the frame of a
+      ``center_light_*`` transform, the intensity is in USD units, and the shape is carried
+      by ``light_radius`` / ``light_length``. Visual backends convert them as best they can.
+    * **Renderer-native lights** -- ``type`` is one of :data:`RENDERER_LIGHT_TYPES`
+      (``"directional"``, ``"point"``, ``"spot"``). These describe a light the way every
+      supported visual backend already understands it, so nothing has to be guessed: the
+      pose is the world pose, the intensity is renderer-relative, and the extra fields below
+      carry direction, falloff and cone angles.
+
+    The renderer-native fields are all optional and default to ``None`` so that every
+    existing USD-authored rig keeps working untouched.
+    """
+
     type: str
 
     light_radius: float
@@ -214,6 +238,21 @@ class Light(Entity):
 
     center_light_postion: list[float] # TODO remove this thing! light center position 
     center_light_orientation: list[float]
+
+    #: Unit vector the light travels **along**, in world coordinates. Used by
+    #: ``"directional"`` and ``"spot"``; ignored by ``"point"``.
+    light_direction: tuple[float, float, float] | None = None
+
+    #: Linear RGB in [0, 1]. When ``None`` the colour is derived from
+    #: :attr:`light_color_temperature` instead.
+    light_color: tuple[float, float, float] | None = None
+
+    #: Falloff distance in metres. Used by ``"point"`` and ``"spot"``.
+    light_range: float | None = None
+
+    #: Spot cone angles in degrees, full-intensity core and falloff edge.
+    spot_inner_angle: float | None = None
+    spot_outer_angle: float | None = None
 
     def __init__(self, uid: str, type: str) -> None:
         self.uid = uid

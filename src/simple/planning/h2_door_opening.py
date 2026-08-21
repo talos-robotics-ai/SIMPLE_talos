@@ -34,7 +34,21 @@ from simple.planning.casadi_kinematics import OpeningKinematics
 #: Right-hand closure the trajectories are collision-checked at, as a fraction of the
 #: full Inspire range. One definition on purpose, shared by the planner and the runtime,
 #: so a plan is never validated against a hand shape the robot does not adopt.
-GRASP_STRENGTH = 0.90
+#:
+#: 0.50 rather than a harder squeeze because the load is tiny and the grip is not. The door
+#: resists with its frictionloss alone -- measured, the steady pull draws 1.007 N along the
+#: slide against a nominal 1.0 N -- while the fingers have a friction coefficient of 3.0, so
+#: 0.50 still leaves a tangential capacity of roughly 58 N, about 58x what the pull needs.
+#: What the extra squeeze *did* buy was a preload: closing at 0.90 against the pinned door
+#: stores 9-13 N on the slide axis, and releasing the pin fires it into a 30 kg leaf. The
+#: strength sweep at the chosen grasp pose, measuring the door's spontaneous displacement
+#: when the pin is released with the arm and fingers held still:
+#:
+#:     0.90 -> 81.1 mm      0.70 -> 32.9 mm      0.50 -> 0.02 mm
+#:
+#: Five digits and 0.001 m/s of slip are retained at 0.50; below it the grasp starts
+#: shedding digits (0.35 -> 4, 0.25 -> 2).
+GRASP_STRENGTH = 0.50
 
 #: The handle bar is vertical, so the closed fingers can pivot around it like a hinge and
 #: rotation about this axis is nearly free for the grasp, while the two perpendicular
@@ -414,7 +428,14 @@ def plan_opening(
 
 #: Straight-line palm withdrawal that frees the released handle. Matches the pregrasp
 #: standoff, so the palm retreats to the clearance it approached from.
-RETREAT_DISTANCE = 0.10
+#: How far the palm withdraws from the handle after the door is open.
+#:
+#: 0.16 m rather than 0.10: the hand has to end up clear of the bar, and 0.10 no longer does
+#: it. Measured, sweeping the distance and asking whether the release ever completes --
+#: 0.12, 0.13 and 0.14 all leave four or five fingertips resting on the door and time the
+#: release out; 0.16 ends with zero contacts. The fingers reach about 90 mm past the palm,
+#: so a withdrawal shorter than that plus the standoff cannot clear them.
+RETREAT_DISTANCE = 0.16
 RETREAT_DURATION = 2.0
 RETREAT_NODES = 9
 

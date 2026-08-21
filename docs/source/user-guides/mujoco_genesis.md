@@ -78,9 +78,25 @@ The raster path is unchanged and keeps the stronger structural guarantee (kinema
 entities, rigid solver inactive). `test_nyx_uses_rigid_entities_as_documented_workaround`
 pins this so that removing it is a deliberate change.
 
-Nyx lighting is currently two directional lights (`NYX_DEFAULT_LIGHTS`), `spp=16` by
-default (`GenesisSimulator(nyx_spp=...)`), FastPathTracer with denoising. SIMPLE's layout
-lights, materials and HDRI are not mapped yet.
+Nyx lighting comes from `Layout.lights`, the same list the rasterizer reads. Precedence:
+an explicit `GenesisSimulator(nyx_lights=...)` wins; otherwise the layout's lights are mapped;
+otherwise `NYX_DEFAULT_LIGHTS` keeps the scene lit. Only the three light types the installed
+plugin accepts are emitted -- `directional`, `point`, `spot` -- and only the properties that
+survive the bridge (direction, position, colour, intensity, range, spot cone angles). Area
+lights, light radius/length, softness and ambient have no counterpart in `gs-nyx-plugin` and
+are deliberately not mapped; a USD-authored rig degrades to a point light. `spp=16` by default
+(`GenesisSimulator(nyx_spp=...)`), FastPathTracer with denoising. Materials and HDRI/environment
+maps are still not mapped.
+
+Two consequences of how the plugin works:
+
+* Lights are **scene-global**, but the plugin unions the light list of *every* Nyx sensor,
+  so SIMPLE attaches them to the first camera only -- handing the same list to each camera
+  would multiply the scene's lighting by the number of cameras.
+* Nyx **bakes** its lights into the scene description at `Scene.build()` and exposes no way to
+  change them afterwards, so the light set is part of the Genesis structural signature in Nyx
+  mode: changing it rebuilds the scene. The rasterizer swaps lights in place (`_apply_lights`)
+  and is deliberately left out of that signature.
 
 ## Installation
 

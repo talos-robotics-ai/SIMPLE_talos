@@ -194,32 +194,78 @@ def test_camera_pose_equals_parent_pose_times_mount(scene):
     assert worst_rotation <= 1e-4, f"orientation {worst_rotation:.3e} deg"
 
 
-def test_provisional_pitch_is_what_brings_the_handle_into_frame(scene):
-    """The pitch is a documented framing choice, and it is a necessary one.
-
-    Measured: with the URDF mount alone the handle projects to x = 641 px in a 640 px
-    wide image -- outside it. The pitch is the minimum addition that makes the view usable,
-    and it lives on the camera offset rather than on the robot's mount so that real
-    calibration replaces the mount without touching it.
-    """
-    _, model, data, _ = scene
-    assert HEAD_CAMERA_PITCH > 0.0
-
-    _forward_with(model, data, {})
+def _handle_pixel(model, data):
+    """Where the handle lands in the head image, in pixels. None if it is behind."""
     index = model.camera("head").id
     rotation = np.asarray(data.cam_xmat[index], dtype=float).reshape(3, 3)
     position = np.asarray(data.cam_xpos[index], dtype=float)
     handle = np.asarray(data.site_xpos[model.site(HANDLE_SITE).id], dtype=float)
-
     local = rotation.T @ (handle - position)
     depth = -local[2]  # MuJoCo cameras look down -Z
-    assert depth > 0.0, "the handle is behind the head camera"
-
+    if depth <= 0.0:
+        return None
     width, height = 640, 360
     focal = (height / 2) / np.tan(np.deg2rad(model.cam_fovy[index]) / 2)
-    u = width / 2 + focal * local[0] / depth
-    v = height / 2 - focal * local[1] / depth
-    assert 0 <= u < width and 0 <= v < height, f"handle projects outside the image at ({u:.0f}, {v:.0f})"
+    return (width / 2 + focal * local[0] / depth,
+            height / 2 - focal * local[1] / depth)
+
+
+def test_the_camera_carries_no_invented_optical_pitch(scene):
+    """The head aims the camera; the camera does not aim itself.
+
+    A 20 degree downward pitch used to be applied to the camera's own offset to frame the
+    workspace. That tilted the *image* without tilting the head, so the rendered view
+    corresponded to no pose the robot was actually in. It is gone, and the neck does the
+    work instead -- which is what a real robot would have to do.
+    """
+    _, model, data, _ = scene
+    assert HEAD_CAMERA_PITCH == 0.0
+
+    # With the neck at rest the handle is not in frame: it sits well below and to the right.
+    _forward_with(model, data, {})
+    resting = _handle_pixel(model, data)
+    assert resting is not None
+    assert not (0 <= resting[0] < 640 and 0 <= resting[1] < 360), (
+        f"handle already in frame at {resting} -- this test no longer proves anything")
+
+
+def test_the_neck_can_bring_the_handle_into_frame(scene):
+    """There are head angles inside the joint limits that centre the handle, and pitch
+    alone is not enough to find them -- the azimuth needs the yaw."""
+    _, model, data, _ = scene
+    pitch_range = model.jnt_range[model.joint("head_pitch_joint").id]
+    yaw_range = model.jnt_range[model.joint("head_yaw_joint").id]
+
+    def best_over(pitches, yaws):
+        best, where = None, None
+        for pitch in pitches:
+            for yaw in yaws:
+                _forward_with(model, data,
+                              {"head_pitch_joint": float(pitch), "head_yaw_joint": float(yaw)})
+                pixel = _handle_pixel(model, data)
+                if pixel is None:
+                    continue
+                miss = np.hypot(pixel[0] - 320.0, pixel[1] - 180.0)
+                if best is None or miss < best:
+                    best, where = miss, (pixel, float(pitch), float(yaw))
+        return best, where
+
+    pitches = np.linspace(pitch_range[0], pitch_range[1], 25)
+    # Pitch on its own cannot centre it. Even at rest the handle's azimuth is almost the
+    # whole horizontal half-angle, and it grows past it as the hand closes on the handle,
+    # so the best pitch-only framing leaves it jammed against the right edge.
+    miss_pitch, (pixel_pitch, _, _) = best_over(pitches, [0.0])
+    assert pixel_pitch[0] > 600.0, (
+        f"pitch alone put the handle at u={pixel_pitch[0]:.0f}, not against the right edge")
+    assert miss_pitch > 250.0, f"pitch alone already centres it to {miss_pitch:.0f} px"
+
+    # With yaw as well it comes to the middle of the frame.
+    miss_both, (pixel_both, pitch, yaw) = best_over(pitches, np.linspace(-1.0, 0.2, 25))
+    assert 0 <= pixel_both[0] < 640 and 0 <= pixel_both[1] < 360, pixel_both
+    assert miss_both < 60.0, f"best centring is {miss_both:.0f} px from centre"
+    assert miss_both < miss_pitch
+    assert pitch_range[0] <= pitch <= pitch_range[1]
+    assert yaw_range[0] <= yaw <= yaw_range[1]
 
 
 # ---------------------------------------------------------------------------------------

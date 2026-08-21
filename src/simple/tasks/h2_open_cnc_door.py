@@ -36,6 +36,7 @@ from simple.assets.mc70 import (
     DOOR_ACTUATOR, DOOR_BODY, DOOR_JOINT, HANDLE_SITE, MC70Asset, STATIC_BODY,
 )
 from simple.core.action import ActionCmd
+from simple.core.actor import Light
 from simple.core.layout import Layout
 from simple.core.task import Task
 from simple.core.types import Pose
@@ -69,6 +70,25 @@ ROBOT_QUATERNION = (0.70710678, 0.0, 0.0, 0.70710678)
 PREGRASP_STANDOFF = 0.10
 PREGRASP_RIGHT_OFFSET = 0.03
 
+#: Rotation of the whole pregrasp frame about the handle bar's own axis, in radians.
+#:
+#: The bar is a cylinder, so where the hand meets it is a free parameter: rotating the
+#: palm around the bar changes which part of the circumference each digit lands on, and
+#: therefore how the digits' contact normals project onto the door's slide axis. Squeezing
+#: a cylinder produces a large force *around* it and only the residual imbalance acts along
+#: the slide; that residual is what this angle tunes.
+#:
+#: Measured over a physical sweep at fixed radius, closing at full strength (net hand->door
+#: force on the slide axis at the settled grasp):
+#:
+#:     -15 deg -> +21.7 N     0 deg -> +12.5 N     +10 deg -> +9.0 N     +15 deg -> +9.6 N
+#:
+#: Past +15 the grip itself collapses (194 N -> 65 N, opposition 172 deg -> 119 deg) because
+#: the fingers stop wrapping the bar, so +15 is the end of the usable range rather than a
+#: minimum of the force. It reduces the axial fraction of the grip from 7.8 % to 4.9 %; the
+#: rest of the reduction comes from not squeezing 190 N to move a 1 N load (GRASP_STRENGTH).
+PREGRASP_BAR_ANGLE = np.deg2rad(15.0)
+
 #: Contact tuning for the passive linear guide and the rubberized fingers.
 DOOR_FRICTIONLOSS = 1.0
 FINGER_FRICTION = 3.0
@@ -99,6 +119,20 @@ MIN_EPISODE_STEPS = 2200
 
 #: Cameras in a fixed, recorded order -- policy camera first, debug camera second.
 CAMERA_ORDER: Tuple[str, ...] = ("head", "external")
+
+#: Nominal key/fill rig for the cell, declared through the generic :class:`Light`
+#: abstraction so that both visual backends read the same description.
+#:
+#: Directions are world-frame Z-up unit-ish vectors pointing the way the light travels; the
+#: Nyx bridge converts them to its own Y-up frame, so the key's ``(-0.6, -0.4, -1.0)`` is
+#: what appears as ``[-0.4, -1.0, -0.6]`` in the exported Nyx scene. The values reproduce
+#: the previously validated Nyx defaults on purpose: this milestone moves ownership of the
+#: lighting from a renderer constant into the layout, it does not art-direct the scene.
+#: Intensities are renderer-relative, not photometric.
+NOMINAL_LIGHTS: Tuple[Dict[str, Any], ...] = (
+    {"uid": "key",  "direction": (-0.6, -0.4, -1.0), "intensity": 3.0},
+    {"uid": "fill", "direction": (0.7, 0.5, -0.6),   "intensity": 1.0},
+)
 
 #: The joints this task actually commands: the 10-DoF opening chain plus the six Inspire
 #: master joints of the right hand. Everything else on the robot is held where the scene
@@ -171,15 +205,23 @@ class DoorTaskDR:
         }
 
 
-#: How many cuRobo IK branches to rank at level >= 1. One at level 0, which keeps the
-#: validated nominal solution exactly.
-IK_CANDIDATES_BY_LEVEL = {0: 1}
+#: How many cuRobo IK branches to rank.
+#:
+#: Level 0 used to take a single unranked branch, which meant the physical probe could only
+#: accept it or abort the episode -- there was nothing to select between, and a poor grasp
+#: had no competition. Six gives the probe a real choice at the nominal task while staying
+#: cheap: the probe already stops after ``PROBE_TOP_K`` viable candidates, so the extra cost
+#: is the kinematic screen (microseconds) for the branches that are never probed.
+IK_CANDIDATES_BY_LEVEL = {0: 6}
 IK_CANDIDATES_DEFAULT = 12
 
 #: The validated nominal pregrasp, in OPENING_CHAIN order. Candidates are scored partly by
 #: how close they stay to it, because it is the posture the whole pipeline was tuned on.
+#: Re-measured when the hand was rolled about the bar (:data:`PREGRASP_BAR_ANGLE`); the
+#: previous value described the fingertip pose and would have pulled the ranking back
+#: towards it.
 NOMINAL_PREGRASP = np.array([
-    -0.231012, 0.0, 0.0, -0.941266, -0.441058, -0.148247, 0.874438, 0.24468, 0.13464, 0.430065,
+    0.195629, 0.0, 0.0, -0.607233, -0.965888, -0.362071, 0.98085, 0.491481, 0.063763, 0.832884,
 ])
 
 #: Candidate score weights. Simple and explainable on purpose.
@@ -205,11 +247,12 @@ PROBE_SAMPLE_STRIDE = 25
 
 #: How many kinematically-screened branches get a physical probe, and for how long.
 #:
-#: The horizon is 1.0 s of closure because that is the *earliest* one that separates:
-#: measured over 16 executed-and-successful candidates, 0.5 s still shows 0 contacts and
-#: 0 digits for some of them (guaranteed false negatives), while 1.0 s shows 4-6 contacts,
-#: exactly 4 digits and full persistence for every one. 1.5 s and 2.0 s add contacts but no
-#: separation, and cost 18 % and 38 % more wall time.
+#: The horizon is the *whole* closure ramp. A shorter one was used when the only questions
+#: were contact counts, but the probe now measures the force the closure stores against the
+#: pinned door, and a partial squeeze does not have it yet: truncating at 1.0 s leaves the
+#: fingers a quarter closed and reports one contact for candidates that end up holding the
+#: bar with five digits. Running the full ramp costs about 20 % more probe wall time and
+#: makes the force reading the same quantity the grasp gate will later measure for real.
 #:
 #: Top-3 because the probe reorders rather than filters: all branches share the same tool
 #: pose (they differ only in the arm's null space), so probing three is enough to find one
@@ -221,23 +264,56 @@ PROBE_TOP_K = 3
 #: grasp, while ranks 8 and 11 both work -- viable branches can sit well down the
 #: kinematic ranking, and a probe costs 0.93 s against 33 s for a wasted episode.
 PROBE_MAX_PROBES = 8
-PROBE_HORIZON = 1.0
+PROBE_HORIZON = 2.0
 
-#: Probe viability thresholds, set from 16 matched probe-vs-real measurements on
-#: candidates the episode then actually executed and grasped successfully. At the chosen
-#: 1.0 s horizon that population measured:
-#:
-#:     contacts 4-6 | digits exactly 4 | persistence 1.00 | penetration >= -0.6 mm
-#:     palm 0.092-0.108 m | door creep 0.00 mm | zero machine contacts
-#:
-#: Each bound sits just outside the good population, so a known-good branch is never
-#: rejected while a branch that fails to wrap the bar is.
+#: Probe viability thresholds. The contact-shape bounds below were set from 16 matched
+#: probe-vs-real measurements on candidates the episode then executed and grasped
+#: successfully; each sits just outside that population, so a known-good branch is never
+#: rejected while a branch that fails to wrap the bar is. They are necessary and not
+#: sufficient -- a hand can satisfy every one of them and still be storing enough force in
+#: the pinned door to ruin the opening, which is what the force gates further down catch.
 PROBE_MIN_CONTACTS = 3
 PROBE_MIN_DIGITS = 3
 PROBE_MIN_PERSISTENCE = 0.8
 PROBE_MAX_PENETRATION = 4e-3
 PROBE_MAX_PALM = 0.15
 PROBE_MAX_DOOR_CREEP = 3e-3
+
+#: Axial-preload gate, in multiples of the force the door itself resists an opening pull
+#: with (:meth:`H2DoorOpeningController.expected_opening_force` -- its frictionloss plus the
+#: viscous term at the planned rate, ~1.0 N nominally).
+#:
+#: While the door is pinned, any net force the hand applies along the slide axis is force
+#: the pin is absorbing; releasing the pin hands all of it to a free 30 kg leaf at once. The
+#: bound is expressed against the door's own resistance rather than as a fixed newton value
+#: so that it follows ``door_frictionloss`` under randomization, and it is set at 2.0 for a
+#: physical reason: at the limit the *net* accelerating force on release is one times the
+#: door's own resistance, so the preload can never drive the leaf harder than the pull it is
+#: replacing. A grasp at the limit contributes about the planned opening speed and no more.
+#:
+#: For scale: the fingertip grasp this replaced measured 13.35 N against a 2.0 N bound.
+AXIAL_PRELOAD_MARGIN = 2.0
+
+#: Grip floor, as the multiple of the expected opening force the grasp's friction cone must
+#: be able to transmit. Guards the other side of the axial gate: a hand barely brushing the
+#: bar also has no axial preload, and must not out-rank a grasp that is actually holding it.
+#: Capacity is ``FINGER_FRICTION * total normal force``; at 10x the pull's demand, the
+#: nominal grasp clears it with a further 5x margin.
+PROBE_MIN_GRIP_MARGIN = 10.0
+
+#: Candidate quality weights for the *physical* probe, applied to the measured grasp. Unlike
+#: the kinematic score these are all mechanical, and the leading term is the one the door
+#: cares about. ``palm`` is the palm-to-handle distance in metres, ``engagement`` rewards
+#: distinct digits and any load carried by a non-fingertip link, ``opposition`` is the angle
+#: between the thumb's and the fingers' mean contact normals.
+PROBE_SCORE_WEIGHTS = {
+    "axial": 1.0,        # |F_axial| in units of the expected opening force
+    "palm": 2.0,         # metres from the palm site to the handle
+    "opposition": 0.5,   # 0 at perfect opposition, 1 at none
+    "slip": 1.0,         # m/s of tangential slip at the contacts
+    "engagement": 0.5,   # 0 with every digit engaged and load off the fingertips
+    "kinematic": 0.05,   # the posture score, as a tie-break only
+}
 
 #: Physical grasp gate, from measured nominal episodes (nominal: 10 contacts, 4-5 digits).
 GRASP_MIN_CONTACTS = 3
@@ -251,6 +327,15 @@ GRASP_MAX_DOOR_CREEP = 5e-3             # m, the door must still be shut
 
 #: Demonstration acceptance, distinct from task success. Nominal episode measures:
 #: peak tracking 0.209 rad, contacts 8-10 throughout, no lost grasp.
+#: Door overspeed a demonstration may not exceed, as a multiple of the rate the opening
+#: plan actually commands ((distance + overtravel) / duration = 0.030 m/s nominally).
+#:
+#: The door is passive and dragged, so its speed should be the commanded speed plus contact
+#: noise; measured over a clean pull it stays inside 0.028-0.034 m/s, about 1.1x. Two times
+#: leaves ordinary chatter alone while catching a transient that is not being commanded at
+#: all -- the released-preload lunge this bound was written for reached 0.147 m/s, 4.9x.
+DEMO_MAX_DOOR_OVERSPEED = 2.0
+
 DEMO_MAX_TRACKING_ERROR = 0.40          # rad
 DEMO_MIN_CONTACT_FRACTION = 0.90        # of the pull samples with the hand on the door
 DEMO_MAX_LIMIT_SATURATION = 0.35        # fraction of the pull with a joint on its bound
@@ -263,6 +348,16 @@ def _quaternion_to_matrix(quaternion) -> np.ndarray:
     matrix = np.empty(9)
     mujoco.mju_quat2Mat(matrix, np.asarray(quaternion, dtype=float))
     return matrix.reshape(3, 3)
+
+
+def _axis_rotation(axis, angle: float) -> np.ndarray:
+    """Rotation matrix of ``angle`` radians about ``axis`` (Rodrigues)."""
+    unit = np.asarray(axis, dtype=float)
+    unit = unit / np.linalg.norm(unit)
+    cross = np.array([[0.0, -unit[2], unit[1]],
+                      [unit[2], 0.0, -unit[0]],
+                      [-unit[1], unit[0], 0.0]])
+    return np.eye(3) + np.sin(angle) * cross + (1.0 - np.cos(angle)) * cross @ cross
 
 
 def _yaw_quaternion(quaternion, yaw: float):
@@ -292,7 +387,46 @@ def probe_viability(report: Dict[str, Any]) -> Tuple[bool, List[str]]:
         reasons.append(f"palm {report['palm']:.3f} m from the handle")
     if abs(report["door_creep"]) > PROBE_MAX_DOOR_CREEP:
         reasons.append(f"door crept {report['door_creep'] * 1e3:.1f} mm while pinned")
+    # The two force gates. ``door_creep`` cannot see either of these: the pin holds the door
+    # at its closed position whatever the hand is doing to it, so the creep reads zero by
+    # construction and the stored load is invisible until it is released.
+    if abs(report["f_axial"]) > report["axial_limit"]:
+        reasons.append(
+            f"axial preload {report['f_axial']:+.2f} N exceeds {report['axial_limit']:.2f} N"
+        )
+    if report["grip_capacity"] < report["grip_required"]:
+        reasons.append(
+            f"grip capacity {report['grip_capacity']:.1f} N below {report['grip_required']:.1f} N"
+        )
     return not reasons, reasons
+
+
+def grasp_cost(report: Dict[str, Any], kinematic_score: float, opening_force: float) -> float:
+    """Rank a probed candidate on the mechanics of the grasp it produced. Lower is better.
+
+    Deliberately not a contact count. Counting contacts prefers a hand that has spread five
+    fingertips over the bar to one that has three digits wrapped around it, which is the
+    wrong way round: what carries the pull is friction under load and opposition, and what
+    ruins the demonstration is force stored along the door's own axis.
+    """
+    digits = len(report["digits"])
+    engagement = max(0.0, 1.0 - digits / 5.0)
+    if not report.get("proximal_contacts") and not report.get("palm_contacts"):
+        # Nothing but fingertips carrying the load: usable, but the weakest arrangement.
+        engagement += 0.5
+    opposition = report.get("opposition_deg")
+    opposition_term = 1.0 if opposition is None or not np.isfinite(opposition) else max(
+        0.0, (180.0 - float(opposition)) / 180.0
+    )
+    terms = {
+        "axial": abs(report["f_axial"]) / max(opening_force, 1e-6),
+        "palm": float(report["palm"]),
+        "opposition": opposition_term,
+        "slip": float(report.get("slip", 0.0)),
+        "engagement": engagement,
+        "kinematic": float(kinematic_score),
+    }
+    return float(sum(PROBE_SCORE_WEIGHTS[key] * value for key, value in terms.items()))
 
 
 #: **Provisional head-camera parameters. Nothing here is calibrated.**
@@ -304,14 +438,41 @@ def probe_viability(report: Dict[str, Any]) -> Tuple[bool, List[str]]:
 #: axes are exactly the pelvis axes, so SIMPLE's camera convention (+X forward, +Z up)
 #: yields a forward-facing camera with no invented rotation.
 #:
-#: The only addition is a downward pitch, applied as the *camera's own* offset rather than
-#: to the robot mount, because the workspace this task cares about -- the handle and the
-#: right hand -- sits about 22 degrees below the head's forward axis. It is a framing
-#: choice, not a calibration. Replacing these with measured values touches this block only.
-HEAD_CAMERA_PITCH = np.deg2rad(20.0)
+#: The camera carries **no optical offset of its own**. It used to be given a 20 degree
+#: downward pitch to frame the workspace, which was a framing invention sitting where a
+#: calibration belongs: it tilted the *image* without tilting the head, so the rendered view
+#: no longer corresponded to any pose the robot was in. The head now looks down physically
+#: instead -- see :data:`HEAD_GAZE_TARGET` -- and the camera sits straight on its mount.
+HEAD_CAMERA_PITCH = 0.0
 HEAD_CAMERA_FOV = np.deg2rad(70.0)
 HEAD_CAMERA_NEAR = 0.05
 HEAD_CAMERA_FAR = 20.0
+#: Where the head looks. The handle site is the manipulation region's own landmark, and it
+#: travels with the door, so the gaze follows the work rather than a fixed direction.
+HEAD_GAZE_TARGET: str = HANDLE_SITE
+#: How fast the commanded head pitch may move, rad/s. Slow enough to read as a head turn
+#: rather than a snap; fast enough to have converged well before the hand arrives.
+HEAD_GAZE_RATE = 1.0
+#: Pointing error below which the head stops correcting, in radians (0.5 degrees).
+#:
+#: Without it the gaze is a proportional loop with no rest state: it keeps making
+#: sub-degree corrections forever, and the neck's reaction torques travel through the torso
+#: into the waist joints, which are part of the opening chain. That kept the chain above
+#: the 0.010 rad/s the return-home settle test waits for, and the episode timed out in
+#: RETURN_HOME. Half a degree is far inside the camera's 0.077 deg/px resolution.
+#: Whether the neck's yaw is driven as well as its pitch.
+#:
+#: On by measurement, not by preference. This camera's horizontal half-angle is 35.0 deg
+#: (``fov`` is horizontal: ``fx = width / 2 tan(fov/2)``), and the handle sits at an azimuth
+#: of -35.1 deg at rest, growing to **-48.4 deg** by the time the hand is on it, because
+#: closing on the handle carries the workspace further round to the robot's right. Pitch
+#: alone therefore cannot hold the manipulation region in frame at the moment that matters:
+#: measured over a pitch-only episode the handle projects to u = 800-836 px in a 640 px
+#: image through approach, pregrasp and grasp, and only re-enters the frame once the door
+#: has slid left. Yaw costs one more joint on a neck that has +-100 deg of it.
+HEAD_GAZE_COMMAND_YAW = True
+HEAD_GAZE_DEADBAND = np.deg2rad(0.5)
+
 #: Nothing above came from a calibration procedure. Kept alongside
 #: ``H2Inspire.head_camera_calibrated`` so both the mount and the render parameters
 #: advertise the same status.
@@ -368,8 +529,13 @@ class DoorTaskConfig:
     opening_tolerance: float = 0.015
     hold_duration: float = 1.0
 
-    #: Cleanup. Releasing is grasp acquisition read backwards, so it reuses the grasp's own
-    #: ramp duration and contact threshold rather than inventing new numbers.
+    #: Cleanup. Releasing is *not* grasp acquisition read backwards, though it reuses the
+    #: contact threshold. The hand opens in 0.8 s while the palm takes 2.0 s to withdraw, so
+    #: the fingers are clear of the bar before the arm has travelled far. Matching the two
+    #: durations means the hand is still holding on for the whole withdrawal and tows the
+    #: door back with it: measured over the same episode, an 0.8 s opening drags the door
+    #: 57 mm, a 1.2 s opening 163 mm and a 2.0 s opening 181 mm.
+    release_ramp_duration: float = 0.8
     contact_loss_timeout: float = 0.3
     retreat_distance: float = RETREAT_DISTANCE
     retreat_duration: float = RETREAT_DURATION
@@ -387,8 +553,8 @@ class DoorTaskConfig:
 
     @property
     def release_duration(self) -> float:
-        """How long the hand takes to open again: the closing ramp, reused."""
-        return self.grasp_duration
+        """How long the hand takes to open again."""
+        return self.release_ramp_duration
 
     @property
     def return_settle_dwell(self) -> float:
@@ -539,6 +705,15 @@ class H2OpenCNCDoorTask(Task):
         scene = _DoorScene()
         layout.add_primitive("table", scene.table)
         layout.scene = scene
+
+        # Lighting is part of the scene description, not of the renderer: one key and one
+        # weaker fill, declared once and consumed by both the rasterizer and Nyx.
+        for spec in NOMINAL_LIGHTS:
+            light = Light(uid=spec["uid"], type="directional")
+            light.light_direction = spec["direction"]
+            light.light_intensity = spec["intensity"]
+            light.light_color = (1.0, 1.0, 1.0)
+            layout.add_light(light)
 
         # Cameras are added in a fixed order so the recorder's feature list -- and every
         # dataset built from it -- does not depend on dict iteration accidents.
@@ -810,6 +985,17 @@ class H2DoorOpeningController:
         self._door_qpos_address = int(model.joint(DOOR_JOINT).qposadr[0])
         self._door_dof_address = int(model.joint(DOOR_JOINT).dofadr[0])
         self._handle_site_id = int(model.site(HANDLE_SITE).id)
+        self._gaze_site_id = int(model.site(HEAD_GAZE_TARGET).id)
+        mount = H2Inspire.camera_mounts["eye_in_head"]
+        self._head_camera_body_id = int(model.body(mount.parent_link).id)
+        self._head_camera_offset = np.asarray(mount.position, dtype=float)
+        self._head_pitch_joint_id = int(model.joint("head_pitch_joint").id)
+        self._head_pitch_command = float(data.qpos[model.joint("head_pitch_joint").qposadr[0]])
+        self._head_yaw_joint_id = int(model.joint("head_yaw_joint").id)
+        self._head_yaw_command = float(data.qpos[model.joint("head_yaw_joint").qposadr[0]])
+        self._head_gaze: Dict[str, float] = {}
+        self._door_joint_id = int(model.joint(DOOR_JOINT).id)
+        self._door_body_id = int(model.body(DOOR_BODY).id)
         self._closed_door_position = float(data.qpos[self._door_qpos_address])
         self._opening_started = False
         self._opening_started_time: float | None = None
@@ -819,6 +1005,23 @@ class H2DoorOpeningController:
             f"right_{finger}_" for finger in ("thumb", "index", "middle", "ring", "little")
         )
         self._palm_bodies = {"right_wrist_yaw_link"}
+        # Fingertip vs the rest of the finger, taken from the kinematic tree rather than
+        # from link names: a finger body nothing is parented to is a distal link. Which
+        # links a grasp loads is the difference between hooking a bar with the fingertips
+        # and wrapping it, and the tree knows that for any hand.
+        parents = {int(model.body_parentid[index]) for index in range(model.nbody)}
+        finger_bodies = {
+            index: name
+            for index in range(model.nbody)
+            if (name := mujoco.mj_id2name(model, mujoco.mjtObj.mjOBJ_BODY, index)) is not None
+            and name.startswith(self._finger_body_prefixes)
+        }
+        self._distal_bodies = frozenset(
+            name for index, name in finger_bodies.items() if index not in parents
+        )
+        self._proximal_bodies = frozenset(
+            name for index, name in finger_bodies.items() if index in parents
+        )
 
         pose = task.layout.actors["robot"].pose
         self._pelvis_position = np.asarray(pose.position, dtype=float)
@@ -999,6 +1202,104 @@ class H2DoorOpeningController:
         return {"contacts": count, "links": sorted(links), "digits": sorted(digits),
                 "penetration": penetration}
 
+    def expected_opening_force(self) -> float:
+        """Force the door resists an opening pull with, in newtons.
+
+        Its own dry friction plus the viscous term at the rate the plan commands. Every
+        statement about how hard the hand may push on the door is written against this, so
+        the bounds follow ``door_frictionloss`` under randomization instead of being fixed.
+        """
+        dof = self._door_dof_address
+        rate = (
+            self.config.opening_distance + self.config.opening_overtravel
+        ) / self.config.opening_duration
+        return float(
+            self.model.dof_frictionloss[dof] + self.model.dof_damping[dof] * rate
+        )
+
+    def grasp_wrench(self, data) -> Dict[str, Any]:
+        """Net hand-to-door contact wrench, and how the hand is carrying it.
+
+        Forces come from ``mj_contactForce``, so these are the impulses the solver actually
+        applied rather than a proxy for them. ``f_axial`` is the component along the door's
+        own sliding DoF: the part of a grip that can move the door. Works on any ``MjData``,
+        live or scratch.
+        """
+        import mujoco
+
+        axis = np.asarray(data.xaxis[self._door_joint_id], dtype=float)
+        wrench = np.zeros(3)
+        force = np.zeros(6)
+        normal = tangent = slip = 0.0
+        distal = proximal = palm = 0
+        thumb_normals: List[np.ndarray] = []
+        finger_normals: List[np.ndarray] = []
+        for index in range(data.ncon):
+            contact = data.contact[index]
+            names = [
+                mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY,
+                                  int(self.model.geom_bodyid[geom]))
+                for geom in (contact.geom1, contact.geom2)
+            ]
+            if any(name is None for name in names) or DOOR_BODY not in names:
+                continue
+            other = names[1] if names[0] == DOOR_BODY else names[0]
+            if not (other.startswith(self._finger_body_prefixes) or other in self._palm_bodies):
+                continue
+            mujoco.mj_contactForce(self.model, data, index, force)
+            frame = np.asarray(contact.frame, dtype=float).reshape(3, 3)
+            world = frame.T @ force[:3]
+            if names[0] == DOOR_BODY:
+                world = -world
+            wrench += world
+            normal += abs(float(force[0]))
+            tangent += float(np.linalg.norm(force[1:3]))
+            if other in self._distal_bodies:
+                distal += 1
+            elif other in self._proximal_bodies:
+                proximal += 1
+            elif other in self._palm_bodies:
+                palm += 1
+            direction = -frame[0] if names[0] == DOOR_BODY else frame[0]
+            if other.startswith("right_thumb"):
+                thumb_normals.append(direction)
+            elif other.startswith(self._finger_body_prefixes):
+                finger_normals.append(direction)
+            slip = max(slip, self._contact_slip(data, other, contact))
+        opposition = float("nan")
+        if thumb_normals and finger_normals:
+            thumb = np.mean(thumb_normals, axis=0)
+            fingers = np.mean(finger_normals, axis=0)
+            if np.linalg.norm(thumb) > 1e-9 and np.linalg.norm(fingers) > 1e-9:
+                cosine = float(np.dot(thumb / np.linalg.norm(thumb),
+                                      fingers / np.linalg.norm(fingers)))
+                opposition = float(np.degrees(np.arccos(np.clip(cosine, -1.0, 1.0))))
+        return {
+            "f_axial": float(np.dot(wrench, axis)),
+            "f_normal": normal,
+            "f_tangent": tangent,
+            "axial_ratio": abs(float(np.dot(wrench, axis))) / normal if normal > 1e-9 else 0.0,
+            "distal_contacts": distal,
+            "proximal_contacts": proximal,
+            "palm_contacts": palm,
+            "opposition_deg": opposition,
+            "slip": slip,
+        }
+
+    def _contact_slip(self, data, body: str, contact) -> float:
+        """Tangential speed of ``body`` relative to the door at a contact, in m/s."""
+        import mujoco
+
+        velocity = np.zeros(6)
+        door = np.zeros(6)
+        mujoco.mj_objectVelocity(self.model, data, mujoco.mjtObj.mjOBJ_BODY,
+                                 int(self.model.body(body).id), velocity, 0)
+        mujoco.mj_objectVelocity(self.model, data, mujoco.mjtObj.mjOBJ_BODY,
+                                 self._door_body_id, door, 0)
+        relative = velocity[3:] - door[3:]
+        normal = np.asarray(contact.frame, dtype=float).reshape(3, 3)[0]
+        return float(np.linalg.norm(relative - float(np.dot(relative, normal)) * normal))
+
     def palm_handle_error(self) -> float:
         """Distance from the palm site to the handle site, metres."""
         palm = np.asarray(self.data.site("right_palm_site").xpos, dtype=float)
@@ -1015,6 +1316,9 @@ class H2DoorOpeningController:
         shut -- the last one because the optimizer's node 0 is the measured state.
         """
         detail = self.hand_contact_detail()
+        wrench = self.grasp_wrench(self.data)
+        opening_force = self.expected_opening_force()
+        axial_limit = AXIAL_PRELOAD_MARGIN * opening_force
         chain = self._read_chain()
         lower, upper = self._chain_limits
         waist = {name: float(chain[OPENING_CHAIN.index(name)])
@@ -1038,15 +1342,91 @@ class H2DoorOpeningController:
             reasons.append(f"joints outside the planner limits: {outside}")
         if abs(self.door_position) > GRASP_MAX_DOOR_CREEP:
             reasons.append(f"door already moved {self.door_position:.4f} m")
+        # The door is still pinned here, so its position says nothing about how hard the
+        # hand is pushing it. This is the check that does.
+        if abs(wrench["f_axial"]) > axial_limit:
+            reasons.append(
+                f"axial preload {wrench['f_axial']:+.2f} N exceeds {axial_limit:.2f} N"
+            )
 
         return {
-            "accepted": not reasons, "reasons": reasons, **detail,
+            "accepted": not reasons, "reasons": reasons, **detail, **wrench,
             "palm_handle_error": palm_error, "waist": waist,
             "settled_speed": speed, "door_position": self.door_position,
+            "axial_limit": axial_limit, "opening_force": opening_force,
             "chain": [float(v) for v in chain],
         }
 
     # -- commands ----------------------------------------------------------------------
+
+    def head_gaze_report(self) -> Dict[str, float]:
+        """Where the head camera is pointing and where the target actually is.
+
+        Angles are in the camera's own frame (SIMPLE convention: +X forward, +Y left,
+        +Z up), so ``elevation`` and ``azimuth`` are the residual pointing errors: zero
+        means the target is dead centre.
+        """
+        target = np.asarray(self.data.site_xpos[self._gaze_site_id], dtype=float)
+        rotation = np.asarray(self.data.xmat[self._head_camera_body_id],
+                              dtype=float).reshape(3, 3)
+        camera = (np.asarray(self.data.xpos[self._head_camera_body_id], dtype=float)
+                  + rotation @ self._head_camera_offset)
+        local = rotation.T @ (target - camera)
+        return {
+            "elevation": float(np.arctan2(local[2], float(np.hypot(local[0], local[1])))),
+            "azimuth": float(np.arctan2(local[1], local[0])),
+            "distance": float(np.linalg.norm(local)),
+            "pitch_command": self._head_pitch_command,
+            "pitch_actual": float(
+                self.data.qpos[self.model.jnt_qposadr[self._head_pitch_joint_id]]
+            ),
+            "yaw_command": self._head_yaw_command,
+            "yaw_actual": float(
+                self.data.qpos[self.model.jnt_qposadr[self._head_yaw_joint_id]]
+            ),
+        }
+
+    def _command_head(self) -> None:
+        """Aim the head at the gaze target by moving the neck, not the image.
+
+        Closed loop on the camera's own pointing error rather than a precomputed angle:
+        the target rides on the door and the door moves, so the head keeps following it
+        through the opening. Pitch is rate-limited so the motion is a head turn rather
+        than a step, and clipped to the joint's own range.
+        """
+        report = self.head_gaze_report()
+        self._head_gaze = report
+        # +pitch pitches the head down, so a target below the optical axis (a negative
+        # elevation) needs more of it.
+        # Corrections are referred to the joint's *measured* angle, not to the last command.
+        # Referring them to the command turns the loop into an integrator in front of a
+        # lagging joint, which does not settle: the command winds past the joint, the joint
+        # overshoots, and the pair limit-cycles at a few tenths of a rad/s indefinitely.
+        # Measured that way the head never came to rest and its reaction torques held the
+        # waist above the return-home settle threshold, timing the episode out.
+        limit = HEAD_GAZE_RATE * float(self.model.opt.timestep)
+        if abs(report["elevation"]) > HEAD_GAZE_DEADBAND:
+            lower, upper = self.model.jnt_range[self._head_pitch_joint_id]
+            desired = float(np.clip(report["pitch_actual"] - report["elevation"],
+                                    float(lower), float(upper)))
+            self._head_pitch_command += float(
+                np.clip(desired - self._head_pitch_command, -limit, limit)
+            )
+        self.data.actuator(H2Inspire.actuator_name("head_pitch_joint")).ctrl = \
+            self._head_pitch_command
+        # Yaw, the same way: a target to the robot's right is a negative azimuth in the
+        # camera frame and needs a negative yaw to bring it back to centre.
+        yaw = 0.0
+        if HEAD_GAZE_COMMAND_YAW:
+            if abs(report["azimuth"]) > HEAD_GAZE_DEADBAND:
+                lower, upper = self.model.jnt_range[self._head_yaw_joint_id]
+                wanted = float(np.clip(report["yaw_actual"] + report["azimuth"],
+                                       float(lower), float(upper)))
+                self._head_yaw_command += float(
+                    np.clip(wanted - self._head_yaw_command, -limit, limit)
+                )
+            yaw = self._head_yaw_command
+        self.data.actuator(H2Inspire.actuator_name("head_yaw_joint")).ctrl = yaw
 
     def _command_chain(self, positions: np.ndarray) -> None:
         for name, value in zip(OPENING_CHAIN, positions):
@@ -1076,16 +1456,20 @@ class H2DoorOpeningController:
         palm_x /= np.linalg.norm(palm_x)
         palm_z = np.cross(palm_x, palm_y)
         palm_z /= np.linalg.norm(palm_z)
+        rotation = np.column_stack((palm_x, palm_y, palm_z))
 
+        offset = self.dr.standoff * toward_robot - PREGRASP_RIGHT_OFFSET * robot_left
+        # Roll the hand around the bar. Position and orientation turn together, so the palm
+        # keeps facing the handle and only the contact geometry on the cylinder changes.
+        about_bar = _axis_rotation(vertical, PREGRASP_BAR_ANGLE)
         position = (
             handle_position
-            + self.dr.standoff * toward_robot
-            - PREGRASP_RIGHT_OFFSET * robot_left
+            + about_bar @ offset
             # Grasp height rides the bar's own axis, so it stays on the handle whatever the
             # base placement is.
             + self.dr.grasp_height * vertical
         )
-        return position, np.column_stack((palm_x, palm_y, palm_z))
+        return position, about_bar @ rotation
 
     def _ik_solver(self):
         """The cuRobo IK solver.
@@ -1331,7 +1715,10 @@ class H2DoorOpeningController:
                     ]))),
                 })
 
+        mujoco.mj_forward(self.model, scratch)
         final = self._contact_detail(scratch)
+        wrench = self.grasp_wrench(scratch)
+        opening_force = self.expected_opening_force()
         tail = samples[max(0, len(samples) - max(1, len(samples) // 3)):]
         return {
             "horizon": horizon,
@@ -1341,6 +1728,13 @@ class H2DoorOpeningController:
             "penetration": final["penetration"],
             "palm": self._palm_handle_distance(scratch),
             "door_creep": float(scratch.qpos[self._door_qpos_address]) - closed_door,
+            **wrench,
+            # The two force bounds, carried with the measurement so the viability check and
+            # the ranking read the same numbers the probe saw.
+            "axial_limit": AXIAL_PRELOAD_MARGIN * opening_force,
+            "grip_capacity": FINGER_FRICTION * wrench["f_normal"],
+            "grip_required": PROBE_MIN_GRIP_MARGIN * opening_force,
+            "opening_force": opening_force,
             "machine_contact": machine_contact,
             "finger_speed": samples[-1]["finger_speed"] if samples else 0.0,
             "thumb": samples[-1]["thumb"] if samples else 0.0,
@@ -1485,21 +1879,27 @@ class H2DoorOpeningController:
                 f"reasons: {[r['reason'] for r in rejections[-3:]]}"
             )
 
-        # Lexicographic and interpretable: more digits wrapped, then more persistent
-        # contact, then more contacts, then the cheap kinematic score as the tie-break.
-        best = min(viable, key=lambda entry: (
-            -len(entry["probe"]["digits"]),
-            -entry["probe"]["persistence"],
-            -entry["probe"]["contacts"],
-            entry["score"],
-        ))
+        # Ranked on the mechanics of the probed grasp, not on how many contacts it made.
+        # The previous key was (-digits, -persistence, -contacts, score), which preferred a
+        # hand with five fingertips spread over the bar to one with fewer digits properly
+        # wrapped -- and was blind to the axial preload that decides what the door does when
+        # the pin comes off.
+        opening_force = self.expected_opening_force()
+        for entry in viable:
+            entry["cost"] = grasp_cost(entry["probe"], entry["score"], opening_force)
+        best = min(viable, key=lambda entry: entry["cost"])
         self.pregrasp_report.update({
             "selected_rank": best["rank"], "selected_seed_index": best["seed_index"],
             "score": best["score"], "terms": best["terms"], "screen": best["screen"],
+            "cost": best["cost"],
+            "costs": sorted(round(float(entry["cost"]), 4) for entry in viable),
             "probe": {key: best["probe"][key] for key in
                       ("contacts", "digits", "persistence", "digits_persistent",
                        "penetration", "palm", "door_creep", "machine_contact",
-                       "finger_speed", "thumb")},
+                       "finger_speed", "thumb", "f_axial", "f_normal", "f_tangent",
+                       "axial_ratio", "axial_limit", "grip_capacity", "grip_required",
+                       "distal_contacts", "proximal_contacts", "palm_contacts",
+                       "opposition_deg", "slip")},
         })
         return best["chain"]
 
@@ -1602,6 +2002,8 @@ class H2DoorOpeningController:
         import mujoco
 
         now = float(self.data.time)
+        # The head tracks the work for the whole episode, in every phase.
+        self._command_head()
 
         if self.phase is DoorPhase.INITIALIZE:
             # A caller may pre-select the candidate (calibration harnesses do this so the
@@ -1731,10 +2133,15 @@ class H2DoorOpeningController:
             return {}
         get = lambda key: np.asarray([s[key] for s in self._pull_samples], dtype=float)
         contacts, tracking, margin = get("contacts"), get("tracking_error"), get("limit_margin")
+        planned_rate = (
+            self.config.opening_distance + self.config.opening_overtravel
+        ) / self.config.opening_duration
         return {
             "samples": len(self._pull_samples),
             "door_final": float(get("door")[-1]),
             "door_velocity_max": float(np.abs(get("door_velocity")).max()),
+            "planned_door_rate": float(planned_rate),
+            "door_overspeed": float(np.abs(get("door_velocity")).max() / planned_rate),
             "contacts_min": int(contacts.min()), "contacts_mean": float(contacts.mean()),
             "digits_min": int(get("digits").min()), "digits_mean": float(get("digits").mean()),
             "contact_fraction": float((contacts >= 1).mean()),
@@ -1779,6 +2186,15 @@ class H2DoorOpeningController:
                 )
             if metrics["penetration_worst"] < -DEMO_MAX_PENETRATION:
                 reasons.append(f"penetration {metrics['penetration_worst'] * 1e3:.1f} mm")
+            # The door is dragged, never driven, so it should move at the rate the plan
+            # commands. Going faster than that means something the demonstration does not
+            # record put energy into it -- exactly the case this bound exists to catch.
+            if metrics["door_overspeed"] > DEMO_MAX_DOOR_OVERSPEED:
+                reasons.append(
+                    f"door overspeed {metrics['door_overspeed']:.1f}x planned "
+                    f"({metrics['door_velocity_max']:.3f} m/s vs "
+                    f"{metrics['planned_door_rate']:.3f} m/s)"
+                )
         cleanup = {
             "release": self.metrics.get("release", {}),
             "retreat": self.metrics.get("retreat", {}),

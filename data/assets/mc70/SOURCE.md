@@ -20,6 +20,7 @@ run time, and the copies here are the source of truth.
 | `mc70_static/` | 253 meshes of the machine frame, enclosure, spindle and table |
 | `mc70_door/` | 23 meshes of the door (3 visual, 20 collision) |
 | `*/material.mtl` | Referenced by `mtllib` directives in 56 of the OBJ files |
+| `visual/` | Two textured GLBs rendered **instead of** the MJCF's visual geoms, one per MuJoCo body. Rendering only -- no physics reads them. See `visual/SOURCE.md`. |
 
 The imported closure is exactly the 276 meshes `mc70.xml` references — the source
 directory's `curobo/` exports (four OBJ files baked into a robot pelvis frame) are **not**
@@ -58,3 +59,9 @@ exclusion are all as imported.
   amount; `MC70Asset.machine_offset` records the transform if a scene needs to compensate.
 * **`inertiagrouprange="2 2"`** means only group-2 geoms contribute inertia. The static
   body's inertia comes out at ~125 t and the door at the 30 kg its `<inertial>` declares.
+* **What you see is not what MuJoCo simulates.** The group-2 OBJs in `mc70_static/` and
+  `mc70_door/` are still the model's own visual geoms and still define its inertia, but the
+  visual backends render `visual/*.glb` in their place (see `visual/SOURCE.md` for the
+  material state and the two known renderer limitations). Geometry is unaffected either
+  way: the GLBs and the MJCF's visual meshes agree to a bidirectional Hausdorff distance of
+  3.9e-6 m, which is the float32 floor at this model's ~29 m from the origin.

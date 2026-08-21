@@ -102,6 +102,13 @@ NYX_DEFAULT_LIGHTS = (
     {"type": "directional", "dir": (0.7, 0.5, -0.6), "color": (1.0, 1.0, 1.0), "intensity": 1.0},
 )
 
+#: Visual ground material: a clean, untextured industrial floor. Neutral medium grey,
+#: dielectric, and rough enough not to mirror the scene back at the camera. Deliberately
+#: plain -- dirt, wear and tiling belong to a later environment milestone.
+GROUND_COLOR = (0.42, 0.42, 0.44)
+GROUND_ROUGHNESS = 0.7
+GROUND_METALLIC = 0.0
+
 _GENESIS_INITIALIZED = False
 
 
@@ -682,7 +689,7 @@ class GenesisSimulator(Simulator):
         use_layout_lights: bool = True,
         light_intensity_scale: float = LIGHT_INTENSITY_SCALE,
         nyx_spp: int = 16,
-        nyx_lights: Sequence[Dict[str, Any]] = NYX_DEFAULT_LIGHTS,
+        nyx_lights: Sequence[Dict[str, Any]] | None = None,
     ) -> None:
         if renderer not in self.RENDERERS:
             raise ValueError(
@@ -702,7 +709,9 @@ class GenesisSimulator(Simulator):
         self.preload_all_objects = preload_all_objects
         self.light_intensity_scale = light_intensity_scale
         self.nyx_spp = nyx_spp
-        self.nyx_lights = nyx_lights
+        # None means "derive from the layout, falling back to NYX_DEFAULT_LIGHTS"; an
+        # explicit list always wins. See `_resolved_nyx_lights`.
+        self._explicit_nyx_lights = None if nyx_lights is None else list(nyx_lights)
 
         _init_genesis(backend=backend, logging_level=logging_level)
 
@@ -914,7 +923,20 @@ class GenesisSimulator(Simulator):
                 )
                 for body, spec in sorted(self._visual_override_specs().items())
             ),
+            # Nyx bakes its lights into the scene description at `Scene.build()` and the
+            # installed renderer exposes no way to change them afterwards, so a different
+            # light set is a *structural* change there and must force a rebuild. The
+            # rasterizer can swap lights in place (`_apply_lights`), so making it rebuild
+            # would cost ~20 s per change and buy nothing -- hence the renderer condition.
+            self._nyx_light_signature() if self._is_nyx else None,
             self.renderer_name,
+        )
+
+    def _nyx_light_signature(self) -> tuple:
+        """Hashable form of the light set Nyx would be built with."""
+        return tuple(
+            tuple(sorted((k, tuple(v) if isinstance(v, (list, tuple)) else v) for k, v in light.items()))
+            for light in self._resolved_nyx_lights()
         )
 
     # -- scene construction ------------------------------------------------------------
@@ -950,8 +972,19 @@ class GenesisSimulator(Simulator):
         # `step()`), while the raster path keeps the stronger structural guarantee.
         kinematic = gs.materials.Rigid() if self._is_nyx else gs.materials.Kinematic()
 
-        # 1. ground plane (pose synced from the MuJoCo 'ground' geom)
-        self.ground = self.scene.add_entity(gs.morphs.Plane(), material=kinematic)
+        # 1. ground plane (pose synced from the MuJoCo 'ground' geom).
+        #    Visual only: MuJoCo owns the physics ground geom and never reads this. The
+        #    surface is authored explicitly rather than left at Genesis' default checker,
+        #    because an explicit Genesis surface is the one path that carries roughness and
+        #    metallic all the way into Nyx -- the GLB loader drops both (see
+        #    data/assets/mc70/visual/SOURCE.md).
+        self.ground = self.scene.add_entity(
+            gs.morphs.Plane(),
+            material=kinematic,
+            surface=gs.surfaces.Default(
+                color=GROUND_COLOR, roughness=GROUND_ROUGHNESS, metallic=GROUND_METALLIC
+            ),
+        )
 
         # 2. robot -- the MJCF SIMPLE already feeds to MuJoCo, so link/joint names match
         robot_mjcf = resolve_data_path(self.task.robot.mjcf_path, auto_download=True)
@@ -1036,9 +1069,12 @@ class GenesisSimulator(Simulator):
 
         # 6. cameras (poses are overwritten from MuJoCo on every step)
         self.cameras = {}
+        nyx_lights = self._resolved_nyx_lights() if self._is_nyx else ()
         for cam_name, cam in layout.cameras.items():
             if self._is_nyx:
-                self.cameras[cam_name] = self._add_nyx_camera(cam_name, cam)
+                # Attach the scene's lights to the first sensor only; the rest get none.
+                self.cameras[cam_name] = self._add_nyx_camera(cam_name, cam, nyx_lights)
+                nyx_lights = ()
             else:
                 self.cameras[cam_name] = self.scene.add_camera(
                     res=(int(cam.resolution[0]), int(cam.resolution[1])),
@@ -1059,7 +1095,7 @@ class GenesisSimulator(Simulator):
         self._articulated_anchor = None
         self._render_state = None
 
-    def _add_nyx_camera(self, cam_name: str, cam: "CameraEntity"):
+    def _add_nyx_camera(self, cam_name: str, cam: "CameraEntity", lights: Sequence[Dict[str, Any]] = ()):
         """Create one Nyx camera *sensor* for a SIMPLE layout camera.
 
         Nyx does not plug in as a ``Scene`` renderer: it is a Genesis sensor whose
@@ -1079,7 +1115,11 @@ class GenesisSimulator(Simulator):
                 spp=self.nyx_spp,
                 render_mode=npr.ERenderMode.FastPathTracer,
                 denoise=True,
-                lights=list(self.nyx_lights),
+                # The plugin *unions* the light lists of every Nyx sensor into one scene,
+                # so handing the same list to each camera would multiply the scene's
+                # lighting by the number of cameras. They are scene-global: exactly one
+                # sensor carries them (see `_build_scene`).
+                lights=list(lights),
             )
         )
 
@@ -1156,7 +1196,6 @@ class GenesisSimulator(Simulator):
         the scene is never rendered black.
         """
         import genesis as gs
-        import transforms3d as t3d
 
         lights = getattr(self.task.layout, "lights", []) if self.use_layout_lights else []
         if not lights:
@@ -1175,18 +1214,147 @@ class GenesisSimulator(Simulator):
 
         genesis_lights = []
         for light in lights:
-            center_pos = np.asarray(getattr(light, "center_light_postion", [0.0, 0.0, 0.0]), dtype=np.float64)
-            center_quat = np.asarray(getattr(light, "center_light_orientation", [1.0, 0.0, 0.0, 0.0]), dtype=np.float64)
-            local_pos = np.asarray(light.pose.position, dtype=np.float64)
-            world_pos = center_pos + t3d.quaternions.quat2mat(center_quat) @ local_pos
+            color = self._light_color(light)
+            intensity = self._light_intensity(light)
+            kind = str(getattr(light, "type", "") or "").lower()
+            if kind == "directional":
+                genesis_lights.append(
+                    gs.options.vis.DirectionalLight(
+                        dir=tuple(float(v) for v in light.light_direction),
+                        color=color,
+                        intensity=intensity,
+                    )
+                )
+                continue
+            # Point lights, and everything the rasterizer has no shape for: Genesis'
+            # rasterizer has no spot light and no USD area light, so a spot or a
+            # CylinderLight rig renders as a point light at the same place. Nyx does
+            # support spots -- see `_nyx_lights` -- so this is a rasterizer limitation
+            # rather than a property of the layout.
             genesis_lights.append(
                 gs.options.vis.PointLight(
-                    pos=tuple(float(v) for v in world_pos),
-                    color=color_temperature_to_rgb(getattr(light, "light_color_temperature", 6500.0)),
-                    intensity=float(getattr(light, "light_intensity", 1e4)) * self.light_intensity_scale,
+                    pos=tuple(float(v) for v in self._light_world_position(light)),
+                    color=color,
+                    intensity=intensity,
                 )
             )
         return genesis_lights
+
+    # -- layout lights -> backend lights ------------------------------------------------
+    #
+    # Both backends read the *same* `layout.lights`. `_genesis_lights` feeds the
+    # rasterizer's `VisOptions`, `_nyx_lights` feeds the Nyx sensor. Neither knows anything
+    # about a particular asset or task.
+
+    @staticmethod
+    def _is_renderer_native(light) -> bool:
+        """Whether this light describes itself in terms a visual backend already has."""
+        from simple.core.actor import RENDERER_LIGHT_TYPES
+
+        return str(getattr(light, "type", "") or "").lower() in RENDERER_LIGHT_TYPES
+
+    @staticmethod
+    def _light_world_position(light) -> np.ndarray:
+        """World position of a layout light.
+
+        USD-authored rigs place the light inside a ``center_light_*`` frame; a
+        renderer-native light is already in world coordinates, and composing it with an
+        unset (identity) centre frame is a no-op, so one expression covers both.
+        """
+        import transforms3d as t3d
+
+        # `or` must not be used to default these: a randomizer may hand us numpy arrays
+        # (LightingDR stores a transforms3d quaternion), and `array or default` raises.
+        def _vec(value, default):
+            return np.asarray(default if value is None else value, dtype=np.float64)
+
+        center_pos = _vec(getattr(light, "center_light_postion", None), [0.0, 0.0, 0.0])
+        center_quat = _vec(getattr(light, "center_light_orientation", None), [1.0, 0.0, 0.0, 0.0])
+        local_pos = _vec(getattr(getattr(light, "pose", None), "position", None), [0.0, 0.0, 0.0])
+        return center_pos + t3d.quaternions.quat2mat(center_quat) @ local_pos
+
+    @staticmethod
+    def _light_color(light) -> Tuple[float, float, float]:
+        """Explicit RGB when the light carries one, otherwise its colour temperature."""
+        explicit = getattr(light, "light_color", None)
+        if explicit is not None:
+            return tuple(float(c) for c in explicit)
+        temperature = getattr(light, "light_color_temperature", None)
+        return color_temperature_to_rgb(6500.0 if temperature is None else float(temperature))
+
+    def _light_intensity(self, light) -> float:
+        """Intensity in the units the backend expects.
+
+        ``light_intensity_scale`` exists to convert *USD* intensities, which is what the
+        Isaac-authored rigs carry. A renderer-native light states its intensity in the
+        backend's own units already, so scaling it would be wrong.
+        """
+        intensity = getattr(light, "light_intensity", None)
+        raw = 0.0 if intensity is None else float(intensity)
+        return raw if self._is_renderer_native(light) else raw * self.light_intensity_scale
+
+    def _nyx_lights(self) -> List[Dict[str, Any]]:
+        """Layout lights as Nyx light dicts, in the schema the installed plugin accepts.
+
+        The bridge (`gs-nyx-plugin`) converts dicts of type ``directional`` / ``point`` /
+        ``spot`` and raises on anything else, so only those three are emitted and only the
+        properties that actually survive the conversion are filled in. Notably absent, and
+        deliberately so: area lights, light radius/length, softness and ambient -- the
+        installed plugin cannot express any of them, and emitting them would silently
+        mislead. USD-authored rigs have no direct counterpart either; they degrade to
+        ``point``, which is what the rasterizer already does with them.
+
+        Returns an empty list when the layout declares no lights, which is what selects the
+        :data:`NYX_DEFAULT_LIGHTS` fallback in :meth:`_resolved_nyx_lights`.
+        """
+        lights = getattr(self.task.layout, "lights", []) if self.use_layout_lights else []
+        out: List[Dict[str, Any]] = []
+        for light in lights or []:
+            kind = str(getattr(light, "type", "") or "").lower()
+            if not self._is_renderer_native(light):
+                kind = "point"  # USD rigs (CylinderLight, ...) have no bridge counterpart
+            entry: Dict[str, Any] = {
+                "type": kind,
+                "color": self._light_color(light),
+                "intensity": self._light_intensity(light),
+            }
+            if kind in ("directional", "spot"):
+                direction = getattr(light, "light_direction", None)
+                if direction is None:
+                    raise ValueError(
+                        f"[genesis] light '{getattr(light, 'uid', '?')}' is a '{kind}' light "
+                        "but declares no `light_direction`; direction is required for "
+                        "directional and spot lights."
+                    )
+                entry["dir"] = tuple(float(v) for v in direction)
+            if kind in ("point", "spot"):
+                entry["pos"] = tuple(float(v) for v in self._light_world_position(light))
+                light_range = getattr(light, "light_range", None)
+                if light_range is not None:
+                    entry["range"] = float(light_range)
+            if kind == "spot":
+                inner = getattr(light, "spot_inner_angle", None)
+                outer = getattr(light, "spot_outer_angle", None)
+                if inner is not None:
+                    entry["inner_angle"] = float(inner)
+                if outer is not None:
+                    entry["outer_angle"] = float(outer)
+            out.append(entry)
+        return out
+
+    def _resolved_nyx_lights(self) -> List[Dict[str, Any]]:
+        """The light list the Nyx sensor is actually built with.
+
+        Precedence, chosen so that no existing scene is silently darkened:
+
+        1. an explicit ``nyx_lights=`` passed to the constructor wins;
+        2. otherwise the layout's lights, when it declares any;
+        3. otherwise :data:`NYX_DEFAULT_LIGHTS`, the pre-existing fallback.
+        """
+        if self._explicit_nyx_lights is not None:
+            return list(self._explicit_nyx_lights)
+        from_layout = self._nyx_lights()
+        return from_layout if from_layout else list(NYX_DEFAULT_LIGHTS)
 
     def _max_lights(self) -> int | None:
         """Light budget of the active renderer (Genesis' rasterizer shader has a fixed one)."""

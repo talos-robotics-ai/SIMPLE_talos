@@ -205,21 +205,37 @@ def test_optimizer_start_equals_the_measured_state(executed):
 
 
 def test_pregrasp_targets_the_handle_site(scene):
-    """The palm target is derived from the live handle frame, offset by task metadata."""
-    from simple.tasks.h2_open_cnc_door import PREGRASP_RIGHT_OFFSET, PREGRASP_STANDOFF
+    """The palm target is derived from the live handle frame, offset by task metadata.
+
+    The standoff and lateral shift set where the palm sits in the plane perpendicular to
+    the bar; ``PREGRASP_BAR_ANGLE`` then rolls that whole frame about the bar itself, so
+    the offset keeps its length and its height and only turns around the cylinder.
+    """
+    from simple.tasks.h2_open_cnc_door import (
+        PREGRASP_BAR_ANGLE, PREGRASP_RIGHT_OFFSET, PREGRASP_STANDOFF,
+    )
 
     _, _, controller = scene
     handle_position, handle_rotation = controller.handle_pose_in_pelvis()
     target_position, target_rotation = controller._pregrasp_target_pose()
 
     offset = target_position - handle_position
-    # standoff along the handle's outward face, plus a small lateral shift
-    assert float(np.dot(offset, handle_rotation[:, 0])) == pytest.approx(
-        PREGRASP_STANDOFF, abs=1e-9
-    )
+    unrolled = (PREGRASP_STANDOFF * handle_rotation[:, 0]
+                + PREGRASP_RIGHT_OFFSET * handle_rotation[:, 1])
+    # the roll is about the bar, so nothing moves along it and the radius is unchanged
     assert abs(float(np.dot(offset, handle_rotation[:, 2]))) < 1e-9
-    assert abs(float(np.dot(offset, handle_rotation[:, 1]))) == pytest.approx(
-        PREGRASP_RIGHT_OFFSET, abs=1e-9
+    assert float(np.linalg.norm(offset)) == pytest.approx(float(np.linalg.norm(unrolled)),
+                                                          rel=1e-9)
+    cosine = float(np.dot(offset, unrolled)) / (
+        float(np.linalg.norm(offset)) * float(np.linalg.norm(unrolled)))
+    assert float(np.arccos(np.clip(cosine, -1.0, 1.0))) == pytest.approx(
+        abs(PREGRASP_BAR_ANGLE), abs=1e-9
+    )
+    # with the roll removed the offset is exactly the standoff and the lateral shift.
+    # rel=1e-7 rather than tighter: the handle frame comes from MuJoCo's ``site_xmat``,
+    # whose columns are unit only to about 3e-9, and the offset inherits that scaling.
+    assert float(np.linalg.norm(offset)) == pytest.approx(
+        float(np.hypot(PREGRASP_STANDOFF, PREGRASP_RIGHT_OFFSET)), rel=1e-7
     )
     # a proper right-handed rotation
     assert np.allclose(target_rotation.T @ target_rotation, np.eye(3), atol=1e-9)
