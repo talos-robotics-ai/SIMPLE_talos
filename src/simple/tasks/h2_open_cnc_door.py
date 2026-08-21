@@ -70,6 +70,14 @@ ROBOT_QUATERNION = (0.70710678, 0.0, 0.0, 0.70710678)
 PREGRASP_STANDOFF = 0.10
 PREGRASP_RIGHT_OFFSET = 0.03
 
+#: Task-specific open-hand preformation used while approaching the handle. The generic
+#: ``OPEN_HAND`` extends the thumb but leaves it relatively close to the fingers; this
+#: small thumb-1 angle abducts it before the hand reaches the bar.
+PREGRASP_HAND: Dict[str, float] = {
+    **OPEN_HAND,
+    "thumb_1_joint": 0.3,
+}
+
 #: Rotation of the whole pregrasp frame about the handle bar's own axis, in radians.
 #:
 #: The bar is a cylinder, so where the hand meets it is a free parameter: rotating the
@@ -908,10 +916,10 @@ class _Baseline:
 
 
 def hand_closure_targets(alpha: float) -> Dict[str, float]:
-    """Interpolate the open hand toward its force-limited closed command."""
+    """Interpolate the pregrasp hand toward its force-limited closed command."""
     alpha = float(np.clip(alpha, 0.0, 1.0))
     return {
-        joint: OPEN_HAND[joint] * (1.0 - alpha) + target * alpha
+        joint: PREGRASP_HAND[joint] * (1.0 - alpha) + target * alpha
         for joint, target in CLOSED_HAND.items()
     }
 
@@ -1652,7 +1660,7 @@ class H2DoorOpeningController:
         import mujoco
 
         scratch = self._scratch_from_live()
-        for suffix, value in OPEN_HAND.items():
+        for suffix, value in PREGRASP_HAND.items():
             scratch.actuator(H2Inspire.actuator_name(f"right_{suffix}")).ctrl = float(value)
         mujoco.mj_forward(self.model, scratch)
 
@@ -2010,7 +2018,7 @@ class H2DoorOpeningController:
             # probed branch and the executed branch are provably the same one).
             forced = getattr(self, "_forced_chain", None)
             self._approach_goal = self.solve_pregrasp() if forced is None else forced
-            self._command_right_hand(OPEN_HAND)
+            self._command_right_hand(PREGRASP_HAND)
             self._enter(DoorPhase.APPROACH)
 
         elif self.phase is DoorPhase.APPROACH:
@@ -2021,6 +2029,7 @@ class H2DoorOpeningController:
             self._command_chain(
                 (1.0 - alpha) * self._approach_start + alpha * self._approach_goal
             )
+            self._command_right_hand(PREGRASP_HAND)
             if alpha >= 1.0 and self._elapsed() >= (
                 self.config.approach_duration + self.config.grasp_delay
             ):

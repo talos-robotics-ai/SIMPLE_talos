@@ -12,7 +12,7 @@ robot_cfg:
     # extend the chain with `collision_link_names` on its own, so the set is named here;
     # without it the head, left arm and hand branches are pruned and locking their joints
     # fails.
-    link_names: &collision_links
+    link_names: &kinematic_links
       - pelvis
       - waist_yaw_link
       - waist_roll_link
@@ -61,7 +61,49 @@ robot_cfg:
       - right_ring_2
       - right_little_1
       - right_little_2
-    collision_link_names: *collision_links
+    # Match the G1 collision scope: torso, both arms and both hands. Pelvis, waist,
+    # head, legs and the intermediate wrist-roll/yaw links keep their kinematic frames
+    # above, but do not carry collision spheres.
+    collision_link_names: &collision_links
+      - torso_link
+      - left_shoulder_pitch_link
+      - left_shoulder_roll_link
+      - left_shoulder_yaw_link
+      - left_elbow_link
+      - left_wrist_pitch_link
+      - right_shoulder_pitch_link
+      - right_shoulder_roll_link
+      - right_shoulder_yaw_link
+      - right_elbow_link
+      - right_wrist_pitch_link
+      - left_base_link
+      - left_palm_force_sensor
+      - left_thumb_1
+      - left_thumb_2
+      - left_thumb_3
+      - left_thumb_4
+      - left_index_1
+      - left_index_2
+      - left_middle_1
+      - left_middle_2
+      - left_ring_1
+      - left_ring_2
+      - left_little_1
+      - left_little_2
+      - right_base_link
+      - right_palm_force_sensor
+      - right_thumb_1
+      - right_thumb_2
+      - right_thumb_3
+      - right_thumb_4
+      - right_index_1
+      - right_index_2
+      - right_middle_1
+      - right_middle_2
+      - right_ring_1
+      - right_ring_2
+      - right_little_1
+      - right_little_2
     collision_spheres: h2_spheres.yml
     collision_sphere_buffer: 0.0
     # No extra self-collision padding: an empty mapping means 0.0 m for every link.
@@ -99,7 +141,8 @@ robot_cfg:
       left_ring_2_joint: 0.0
       left_little_1_joint: 0.0
       left_little_2_joint: 0.0
-      right_thumb_1_joint: 0.0
+      # Match the task's PREGRASP_HAND thumb abduction during approach.
+      right_thumb_1_joint: 0.3
       right_thumb_2_joint: 0.0
       right_thumb_3_joint: 0.0
       right_thumb_4_joint: 0.0
@@ -137,56 +180,94 @@ robot_cfg:
       max_jerk: 100.0
       position_limit_clip: 0.05
 
-    # Ignore directly adjacent collision links. Non-adjacent pairs remain
-    # enabled and will be checked by cuRobo.
+    # G1-style collision policy. Links belonging to the same arm chain are ignored,
+    # as are torso contacts with the shoulder pitch/roll links. Meaningful non-local
+    # pairs (torso vs shoulder yaw/elbow/wrist, opposite arms and different fingers)
+    # remain enabled and are checked by cuRobo.
     self_collision_ignore:
-      pelvis: [waist_yaw_link]
-      waist_yaw_link: [waist_roll_link]
-      waist_roll_link: [torso_link]
-      torso_link: [head_pitch_link, left_shoulder_pitch_link, right_shoulder_pitch_link]
-      head_pitch_link: [head_yaw_link]
-      left_shoulder_pitch_link: [left_shoulder_roll_link]
-      left_shoulder_roll_link: [left_shoulder_yaw_link]
-      left_shoulder_yaw_link: [left_elbow_link]
-      left_elbow_link: [left_wrist_roll_link]
-      left_wrist_roll_link: [left_wrist_pitch_link]
-      left_wrist_pitch_link: [left_wrist_yaw_link]
-      left_wrist_yaw_link: [left_base_link]
+      torso_link:
+        - left_shoulder_pitch_link
+        - left_shoulder_roll_link
+        - right_shoulder_pitch_link
+        - right_shoulder_roll_link
+      left_shoulder_pitch_link:
+        [left_shoulder_roll_link, left_shoulder_yaw_link, left_elbow_link,
+         left_wrist_pitch_link, torso_link]
+      left_shoulder_roll_link:
+        [left_shoulder_pitch_link, left_shoulder_yaw_link, left_elbow_link,
+         left_wrist_pitch_link, torso_link]
+      left_shoulder_yaw_link:
+        [left_shoulder_pitch_link, left_shoulder_roll_link, left_elbow_link,
+         left_wrist_pitch_link]
+      left_elbow_link:
+        [left_shoulder_pitch_link, left_shoulder_roll_link, left_shoulder_yaw_link,
+         left_wrist_pitch_link]
+      left_wrist_pitch_link:
+        [left_shoulder_pitch_link, left_shoulder_roll_link, left_shoulder_yaw_link,
+         left_elbow_link, left_base_link]
       left_base_link:
+        - left_wrist_pitch_link
         - left_palm_force_sensor
         - left_thumb_1
         - left_index_1
         - left_middle_1
         - left_ring_1
         - left_little_1
-      left_thumb_1: [left_thumb_2]
-      left_thumb_2: [left_thumb_3]
-      left_thumb_3: [left_thumb_4]
-      left_index_1: [left_index_2]
-      left_middle_1: [left_middle_2]
-      left_ring_1: [left_ring_2]
-      left_little_1: [left_little_2]
-      right_shoulder_pitch_link: [right_shoulder_roll_link]
-      right_shoulder_roll_link: [right_shoulder_yaw_link]
-      right_shoulder_yaw_link: [right_elbow_link]
-      right_elbow_link: [right_wrist_roll_link]
-      right_wrist_roll_link: [right_wrist_pitch_link]
-      right_wrist_pitch_link: [right_wrist_yaw_link]
-      right_wrist_yaw_link: [right_base_link]
+      left_palm_force_sensor:
+        [left_thumb_1, left_thumb_2, left_thumb_3, left_thumb_4,
+         left_index_1, left_index_2, left_middle_1, left_middle_2,
+         left_ring_1, left_ring_2, left_little_1, left_little_2]
+      left_thumb_1: [left_palm_force_sensor, left_thumb_2, left_thumb_3, left_thumb_4]
+      left_thumb_2: [left_palm_force_sensor, left_thumb_3, left_thumb_4]
+      left_thumb_3: [left_palm_force_sensor, left_thumb_4]
+      left_thumb_4: [left_palm_force_sensor]
+      left_index_1: [left_palm_force_sensor, left_index_2]
+      left_index_2: [left_palm_force_sensor]
+      left_middle_1: [left_palm_force_sensor, left_middle_2]
+      left_middle_2: [left_palm_force_sensor]
+      left_ring_1: [left_palm_force_sensor, left_ring_2]
+      left_ring_2: [left_palm_force_sensor]
+      left_little_1: [left_palm_force_sensor, left_little_2]
+      left_little_2: [left_palm_force_sensor]
+      right_shoulder_pitch_link:
+        [right_shoulder_roll_link, right_shoulder_yaw_link, right_elbow_link,
+         right_wrist_pitch_link, torso_link]
+      right_shoulder_roll_link:
+        [right_shoulder_pitch_link, right_shoulder_yaw_link, right_elbow_link,
+         right_wrist_pitch_link, torso_link]
+      right_shoulder_yaw_link:
+        [right_shoulder_pitch_link, right_shoulder_roll_link, right_elbow_link,
+         right_wrist_pitch_link]
+      right_elbow_link:
+        [right_shoulder_pitch_link, right_shoulder_roll_link, right_shoulder_yaw_link,
+         right_wrist_pitch_link]
+      right_wrist_pitch_link:
+        [right_shoulder_pitch_link, right_shoulder_roll_link, right_shoulder_yaw_link,
+         right_elbow_link, right_base_link]
       right_base_link:
+        - right_wrist_pitch_link
         - right_palm_force_sensor
         - right_thumb_1
         - right_index_1
         - right_middle_1
         - right_ring_1
         - right_little_1
-      right_thumb_1: [right_thumb_2]
-      right_thumb_2: [right_thumb_3]
-      right_thumb_3: [right_thumb_4]
-      right_index_1: [right_index_2]
-      right_middle_1: [right_middle_2]
-      right_ring_1: [right_ring_2]
-      right_little_1: [right_little_2]
+      right_palm_force_sensor:
+        [right_thumb_1, right_thumb_2, right_thumb_3, right_thumb_4,
+         right_index_1, right_index_2, right_middle_1, right_middle_2,
+         right_ring_1, right_ring_2, right_little_1, right_little_2]
+      right_thumb_1: [right_palm_force_sensor, right_thumb_2, right_thumb_3, right_thumb_4]
+      right_thumb_2: [right_palm_force_sensor, right_thumb_3, right_thumb_4]
+      right_thumb_3: [right_palm_force_sensor, right_thumb_4]
+      right_thumb_4: [right_palm_force_sensor]
+      right_index_1: [right_palm_force_sensor, right_index_2]
+      right_index_2: [right_palm_force_sensor]
+      right_middle_1: [right_palm_force_sensor, right_middle_2]
+      right_middle_2: [right_palm_force_sensor]
+      right_ring_1: [right_palm_force_sensor, right_ring_2]
+      right_ring_2: [right_palm_force_sensor]
+      right_little_1: [right_palm_force_sensor, right_little_2]
+      right_little_2: [right_palm_force_sensor]
 
     extra_links: null
     use_global_cumul: true

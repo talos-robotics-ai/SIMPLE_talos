@@ -27,7 +27,6 @@ from simple.utils import resolve_data_path
 #: contact the optimizer has to plan around. Constraining every pair would make the
 #: problem far larger for pairs the motion never brings close.
 DEFAULT_SELF_COLLISION_PAIRS: Tuple[Tuple[str, str], ...] = (
-    ("torso_link", "right_shoulder_roll_link"),
     ("torso_link", "right_shoulder_yaw_link"),
 )
 
