@@ -66,11 +66,17 @@ than unrelated solver randomness.
 
 ## Phases
 
+> **Temporary visual-debug mode is enabled in the task source.**
+> `DEBUG_FORCE_COMPLETE_EPISODE = True` bypasses failed probe/grasp gates, forces finger
+> closure when palm acquisition fails, and marks a terminal rollout recordable so LeRobot
+> retains its MP4. These rollouts are not valid demonstrations; restore the flag to
+> `False` before producing training or evaluation data.
+
 | Phase | What happens |
 | --- | --- |
-| `INITIALIZE` | MotionGen receives the live Cartesian pregrasp pose and jointly solves reachability, collision-aware IK and trajectory optimization; the result is checked in MuJoCo and physically probed |
-| `APPROACH` | the dense, collision-aware MotionGen trajectory is tracked at full actuator gain |
-| `GRASP` | the six Inspire master joints ramp to 90 % closure; the door is pinned shut |
+| `INITIALIZE` | the Inspire hand first settles for 0.4 s in the open approach configuration; MotionGen receives that same locked-finger geometry and the live Cartesian target, and jointly solves reachability, collision-aware IK and trajectory optimization; the result is checked in MuJoCo and physically probed |
+| `APPROACH` | the dense, collision-aware MotionGen trajectory is tracked with the hand open; at its endpoint the arm holds still while the fingers interpolate into the hook-shaped `PREGRASP_HAND` over the 0.5 s grasp delay |
+| `GRASP` | with the fingers held in `PREGRASP_HAND`, empty-world/self-collision-aware IK aims the palm directly at the live handle centre; the complete CNC is excluded from this cuRobo stage, deeper unreachable waypoints truncate rather than reject the continuous plan, and MuJoCo contact freezes the measured arm pose before the six Inspire masters finish closing around the pinned bar |
 | `OPTIMIZE_OPENING` | CasADi plans the whole opening from the **measured** grasped state |
 | `EXECUTE_OPENING` | the optimized `q(t)` is tracked; the door is released and dragged open |
 | `HOLD` | the final command is held while the plant settles |
@@ -146,9 +152,32 @@ task frames rather than world coordinates:
 At every DR level, `MotionGen.plan_single` receives the current joint state and the live
 Cartesian palm target. Its internal IK establishes reachability while trajectory
 optimization checks joint limits, self-collision and the MC70 collision world. The dense
-result is replayed kinematically in MuJoCo and then in a physical scratch probe. After the
-closure, a structured grasp gate measures contacts, distinct digits, penetration,
-palm/handle distance, waist attitude and door creep.
+result is replayed kinematically in MuJoCo and then in a physical scratch probe. The final
+grasp is planned separately from the physical palm position reached by that approach. Its
+raw direction is the full line from the measured palm pose to the live, height-randomized
+centre of the bar, correcting both frontal and lateral pregrasp offsets. Sequential
+warm-started IK waypoints retain the reached orientation and aim at zero geometric
+clearance. The target is intentionally inside the bar: the complete CNC is absent from
+this insertion solver, while robot self-collision remains active. If a deeper waypoint has
+no IK, the deepest continuous valid prefix is executed instead of rejecting the grasp.
+During this insertion the fingers remain exactly in `PREGRASP_HAND` and finger contacts do
+not stop the arm. Contact is classified by geom ID because MuJoCo merges
+the fixed Inspire links into the wrist body: only the `right_palm_force_sensor` collision
+mesh touching either handle mesh pauses insertion. A 75 ms persistent palm contact freezes
+the measured arm configuration and starts finger closure; a transient palm contact resumes
+insertion at one quarter speed. If the deepest valid command settles without persistent
+palm contact, closure starts from the measured pose rather than asking the palm origin to
+enter the cylinder. MC70 collision checking is disabled only for this intentional-contact
+segment; robot self-collision and MuJoCo contact physics remain active.
+The four fingers use the task's `grasp_strength` (nominally 0.50). Thumb closure is staged:
+`thumb_1` reaches 0.50 strength during the first half of closure, while `thumb_2` starts at
+25 % progress and reaches 0.90 strength at the end, so its two mimic-driven distal joints
+curl only after the base is opposed. The whole grasp frame is neutral around the bar
+(`PREGRASP_BAR_ANGLE = 0`), rotated -15 degrees from the poorly opposed checkpoint.
+Release traverses the same continuous profile in reverse.
+Incidental hand/panel contact is allowed, but a valid grasp requires persistent palm/handle
+contact as well as multiple fingers on the handle. After closure, the structured gate also
+measures penetration, palm/handle distance, waist attitude and door creep.
 
 **`demo_valid` is separate from task success.** An episode can pass `door_slide ≥ 0.685 m`
 and still be a poor demonstration; acceptance additionally requires the grasp held for

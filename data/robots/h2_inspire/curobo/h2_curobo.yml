@@ -141,7 +141,8 @@ robot_cfg:
       left_ring_2_joint: 0.0
       left_little_1_joint: 0.0
       left_little_2_joint: 0.0
-      # Match the task's PREGRASP_HAND thumb abduction during approach.
+      # Match the task's open APPROACH_HAND used by MotionGen. The separate insertion IK
+      # stack overrides the four fingers with the hook-shaped PREGRASP_HAND.
       right_thumb_1_joint: 0.3
       right_thumb_2_joint: 0.0
       right_thumb_3_joint: 0.0
