@@ -96,10 +96,10 @@ GRASP_CONTACT_STOP_PENETRATION = 2e-3
 #: rate below, avoiding a jump to where the wall clock would otherwise have put the arm.
 GRASP_CONTACT_DWELL = 0.075
 GRASP_CONTACT_RESUME_RATE = 0.25
-#: Thumb closure has two independently timed channels. Thumb-1 uses the previously better
-#: opposed half-range command; thumb-2 and its two mimics then curl around the bar. The
-#: four fingers retain the task's global grasp strength.
-GRASP_THUMB_1_STRENGTH = 0.50
+#: Thumb closure has two independently timed channels. Thumb-1 uses the full-range
+#: adduction recorded by the best visual trial (test06); thumb-2 and its two mimics then
+#: curl around the bar. The four fingers retain the task's global grasp strength.
+GRASP_THUMB_1_STRENGTH = 1.00
 GRASP_THUMB_1_ADDUCTION_END = 0.50
 GRASP_THUMB_2_STRENGTH = 0.90
 GRASP_THUMB_2_FLEXION_START = 0.25
@@ -113,6 +113,11 @@ GRASP_ACQUISITION_AXIAL_FORCE_LIMIT = 1.0e6
 #: be kinematically unreachable; the deepest valid waypoint is therefore a legitimate
 #: contact-seeking endpoint rather than a planning failure.
 GRASP_PALM_CONTACT_TIMEOUT = 1.0
+#: When the deepest insertion command settles without palm contact, keep advancing the
+#: palm by this small Cartesian distance while the fingers close. The target is solved
+#: from the measured pose, preserves its orientation, and is stopped by MuJoCo palm
+#: contact or the normal penetration guard.
+GRASP_CLOSURE_FOLLOWTHROUGH = 0.005
 
 #: TEMPORARY VISUAL-DEBUG BYPASS.  When enabled, grasp validation failures are recorded
 #: but do not abort the rollout: missing palm contact forces finger closure at the last
@@ -597,25 +602,24 @@ class DoorTaskConfig:
     opening_tolerance: float = 0.015
     hold_duration: float = 1.0
 
-    #: Cleanup. Releasing is *not* grasp acquisition read backwards, though it reuses the
-    #: contact threshold. The hand opens in 0.8 s while the palm takes 2.0 s to withdraw, so
-    #: the fingers are clear of the bar before the arm has travelled far. Matching the two
-    #: durations means the hand is still holding on for the whole withdrawal and tows the
-    #: door back with it: measured over the same episode, an 0.8 s opening drags the door
-    #: 57 mm, a 1.2 s opening 163 mm and a 2.0 s opening 181 mm.
+    #: Cleanup. The arm remains still while the thumb disengages and the fingers reach the
+    #: fully open approach shape. Retreat starts only after this fixed-duration ramp; its
+    #: transition is deliberately not gated by contact count because harmless grazing must
+    #: never prevent the robot from returning home.
     release_ramp_duration: float = 0.8
-    contact_loss_timeout: float = 0.3
     retreat_distance: float = RETREAT_DISTANCE
     retreat_duration: float = RETREAT_DURATION
     home_duration: float = 4.0
     #: Joint speed at or below which the return-home motion counts as settled, in rad/s
-    #: over the chain. The return trajectory finishes while the arm is still moving -- the
-    #: wrists are the softest joints on the robot (kp 4) and relax with a time constant of
-    #: seconds -- so ending the episode when the last waypoint was *commanded* would record
-    #: the least representative instant of the whole motion.
+    #: over every actuated joint. The return trajectory finishes while the arm is still
+    #: moving -- the wrists are the softest joints on the robot (kp 4) and relax with a
+    #: time constant of seconds -- so ending the episode when the last waypoint was
+    #: *commanded* would record the least representative instant of the whole motion.
     return_settle_velocity: float = 0.010
-    #: Per-phase deadlines, so no cleanup phase can hang the episode.
-    release_timeout: float = 8.0
+    return_position_tolerance: float = 0.10
+    return_hand_position_tolerance: float = 0.15
+    return_settle_dwell: float = 0.3
+    #: Per-phase deadlines, so retreat and return-home cannot hang the episode.
     retreat_timeout: float = 8.0
     home_timeout: float = 15.0
 
@@ -623,11 +627,6 @@ class DoorTaskConfig:
     def release_duration(self) -> float:
         """How long the hand takes to open again."""
         return self.release_ramp_duration
-
-    @property
-    def return_settle_dwell(self) -> float:
-        """How long the return must stay slow to count as settled: the contact dwell."""
-        return self.contact_loss_timeout
 
     @property
     def success_threshold(self) -> float:
@@ -953,6 +952,15 @@ class H2OpenCNCDoorTask(Task):
                 "grasp_insertion_duration": self.config.grasp_insertion_duration,
                 "grasp_palm_clearance": self.config.grasp_palm_clearance,
                 "grasp_insertion_waypoints": self.config.grasp_insertion_waypoints,
+                "grasp_closure_followthrough": GRASP_CLOSURE_FOLLOWTHROUGH,
+                "release_duration": self.config.release_duration,
+                "retreat_duration": self.config.retreat_duration,
+                "home_duration": self.config.home_duration,
+                "return_position_tolerance": self.config.return_position_tolerance,
+                "return_hand_position_tolerance": (
+                    self.config.return_hand_position_tolerance
+                ),
+                "return_settle_velocity": self.config.return_settle_velocity,
             },
         }
 
@@ -1022,6 +1030,25 @@ def pregrasp_hand_targets(alpha: float) -> Dict[str, float]:
     }
 
 
+def release_hand_targets(progress: float, grasp_strength: float) -> Dict[str, float]:
+    """Disengage the thumb first, then fully straighten the four fingers.
+
+    Reversing :func:`grasp_hand_targets` only returns to ``PREGRASP_HAND`` and therefore
+    leaves the four fingers at the 0.48-rad hook. Release instead has its own path whose
+    endpoint is the genuinely open ``APPROACH_HAND`` configuration.
+    """
+    progress = float(np.clip(progress, 0.0, 1.0))
+    closed = grasp_hand_targets(1.0, grasp_strength)
+    targets: Dict[str, float] = {}
+    for joint, start in closed.items():
+        if joint.startswith("thumb_"):
+            alpha = float(np.clip(progress / 0.40, 0.0, 1.0))
+        else:
+            alpha = float(np.clip((progress - 0.20) / 0.80, 0.0, 1.0))
+        targets[joint] = start * (1.0 - alpha) + APPROACH_HAND[joint] * alpha
+    return targets
+
+
 #: cuRobo's random-restart seed, kept fixed so planning is reproducible.
 NOMINAL_IK_SEED = 1531
 
@@ -1068,20 +1095,20 @@ class H2DoorOpeningController:
         #: passive door settles slightly after the hand lets go.
         self.door_open_success = False
         self.door_position_at_success = 0.0
-        #: Furthest the door ever reached. The hand withdraws while the fingers are still
-        #: opening, so the door is dragged back a little before it is free; the peak is
-        #: what the opening achieved, the final value is where the passive door settled.
+        #: Furthest the door ever reached. The peak is what the opening achieved; the final
+        #: value is where the passive door settled after the in-place release and retreat.
         self.door_position_peak = 0.0
         self.door_position_after_release = 0.0
         self.retreat_plan = None
         self.retreat_started_time: float | None = None
+        self._release_chain_start: np.ndarray | None = None
+        self._release_chain: np.ndarray | None = None
         self.retreat_failure = ""
         self.home_target: np.ndarray | None = None
         self.home_started_time: float | None = None
         self.home_failure = ""
         self.cleanup_success = False
         self._release_started_time: float | None = None
-        self._contact_lost_since: float | None = None
         self._settled_since: float | None = None
         self._cleanup_contacts: List[str] = []
         self._cleanup_tracking: List[float] = []
@@ -1129,6 +1156,19 @@ class H2DoorOpeningController:
         self._head_pitch_command = float(data.qpos[model.joint("head_pitch_joint").qposadr[0]])
         self._head_yaw_joint_id = int(model.joint("head_yaw_joint").id)
         self._head_yaw_command = float(data.qpos[model.joint("head_yaw_joint").qposadr[0]])
+        self._initial_head = np.asarray(
+            [self._head_pitch_command, self._head_yaw_command], dtype=float
+        )
+        self._cleanup_head_hold = self._initial_head.copy()
+        self._home_head_start = self._initial_head.copy()
+        self._initial_right_hand = {
+            suffix: float(data.joint(f"right_{suffix}").qpos[0])
+            for suffix in OPEN_HAND
+        }
+        self._home_hand_start = dict(self._initial_right_hand)
+        self._initial_actuated = {
+            name: float(data.joint(name).qpos[0]) for name in ACTUATED_JOINTS
+        }
         self._head_gaze: Dict[str, float] = {}
         self._door_joint_id = int(model.joint(DOOR_JOINT).id)
         self._door_body_id = int(model.body(DOOR_BODY).id)
@@ -1548,6 +1588,15 @@ class H2DoorOpeningController:
             yaw = self._head_yaw_command
         self.data.actuator(H2Inspire.actuator_name("head_yaw_joint")).ctrl = yaw
 
+    def _command_head_pose(self, pose: np.ndarray) -> None:
+        """Command an explicit neck pose during cleanup, without gaze feedback."""
+        self._head_pitch_command = float(pose[0])
+        self._head_yaw_command = float(pose[1])
+        self.data.actuator(H2Inspire.actuator_name("head_pitch_joint")).ctrl = \
+            self._head_pitch_command
+        self.data.actuator(H2Inspire.actuator_name("head_yaw_joint")).ctrl = \
+            self._head_yaw_command
+
     def _command_chain(self, positions: np.ndarray) -> None:
         for name, value in zip(OPENING_CHAIN, positions):
             self.data.actuator(H2Inspire.actuator_name(name)).ctrl = float(value)
@@ -1733,6 +1782,104 @@ class H2DoorOpeningController:
             "self_collision": True,
         }
 
+    def _plan_grasp_followthrough(self, data) -> Tuple[np.ndarray, Dict[str, Any]]:
+        """Solve one 5 mm palm target from the measured insertion endpoint.
+
+        This is deliberately a separate IK target rather than an extrapolation in joint
+        space. It keeps the palm orientation reached by the approach and points directly
+        from the live palm site to the height-randomized handle point. As for insertion,
+        the CNC is absent from the cuRobo world while robot self-collision remains active;
+        MuJoCo contacts decide how much of the command can physically be executed.
+        """
+        import mujoco
+        import torch
+        from curobo.types.base import TensorDeviceType
+        from curobo.types.math import Pose as CuroboPose
+
+        pelvis_position, pelvis_rotation = self._pelvis_frame()
+        palm_site = data.site("right_palm_site")
+        palm_position = pelvis_rotation.T @ (
+            np.asarray(palm_site.xpos, dtype=float) - pelvis_position
+        )
+        palm_rotation = pelvis_rotation.T @ np.asarray(
+            palm_site.xmat, dtype=float
+        ).reshape(3, 3)
+
+        handle_world = np.asarray(data.site_xpos[self._handle_site_id], dtype=float)
+        handle_rotation_world = np.asarray(
+            data.site_xmat[self._handle_site_id], dtype=float
+        ).reshape(3, 3)
+        handle_position = pelvis_rotation.T @ (handle_world - pelvis_position)
+        handle_rotation = pelvis_rotation.T @ handle_rotation_world
+        selected_handle_position = handle_position + self.dr.grasp_height * handle_rotation[:, 2]
+
+        displacement = selected_handle_position - palm_position
+        distance = float(np.linalg.norm(displacement))
+        if distance <= 1e-9:
+            raise RuntimeError("cannot define grasp follow-through: palm is at handle centre")
+        direction = displacement / distance
+        travel = min(GRASP_CLOSURE_FOLLOWTHROUGH, distance)
+        target_position = palm_position + travel * direction
+
+        solver = self._grasp_ik_solver()
+        joint_names = list(solver.joint_names)
+        chain_index = {name: index for index, name in enumerate(OPENING_CHAIN)}
+        missing = [name for name in joint_names if name not in chain_index]
+        if missing:
+            raise RuntimeError(
+                f"grasp follow-through IK returned joints outside the H2 opening chain: {missing}"
+            )
+
+        start_chain = self._read_chain_from(data)
+        current = np.asarray(
+            [start_chain[chain_index[name]] for name in joint_names], dtype=np.float32
+        )
+        quaternion = np.empty(4, dtype=float)
+        mujoco.mju_mat2Quat(quaternion, palm_rotation.reshape(-1))
+        tensor_args = TensorDeviceType()
+        goal = CuroboPose(
+            position=torch.tensor(
+                [target_position.tolist()], device=tensor_args.device, dtype=torch.float32
+            ),
+            quaternion=torch.tensor(
+                [quaternion.tolist()], device=tensor_args.device, dtype=torch.float32
+            ),
+        )
+        current_tensor = torch.tensor(current, device=tensor_args.device, dtype=torch.float32)
+        torch.manual_seed(self.ik_seed)
+        if torch.cuda.is_available():
+            torch.cuda.manual_seed_all(self.ik_seed)
+        result = solver.solve_single(
+            goal,
+            retract_config=current_tensor.unsqueeze(0),
+            seed_config=current_tensor.view(1, 1, -1),
+            return_seeds=4,
+            num_seeds=GRASP_IK_SEEDS,
+        )
+        success = result.success[0].detach().cpu().numpy().astype(bool)
+        if not bool(np.any(success)):
+            raise RuntimeError(
+                f"cuRobo found no IK for the {travel * 1e3:.1f} mm grasp follow-through"
+            )
+        solutions = result.solution[0].detach().cpu().numpy()[success]
+        solution = solutions[int(np.argmin(np.linalg.norm(solutions - current, axis=1)))]
+        target_chain = start_chain.copy()
+        for joint_index, name in enumerate(joint_names):
+            target_chain[chain_index[name]] = float(solution[joint_index])
+
+        return target_chain, {
+            "requested_travel": GRASP_CLOSURE_FOLLOWTHROUGH,
+            "planned_travel": travel,
+            "start_distance": distance,
+            "direction": direction.tolist(),
+            "orientation_fixed": True,
+            "world_collision": False,
+            "cnc_collision_excluded": True,
+            "self_collision": True,
+            "active": True,
+            "stop_reason": "",
+        }
+
     @staticmethod
     def _new_grasp_control() -> Dict[str, Any]:
         """Mutable state for palm acquisition followed by finger closure."""
@@ -1745,6 +1892,9 @@ class H2DoorOpeningController:
             "had_palm_contact": False,
             "closure_started": None,
             "hold_chain": None,
+            "followthrough_chain": None,
+            "followthrough_active": False,
+            "followthrough_report": {},
             "failed": False,
             "stop_reason": "",
         }
@@ -1754,6 +1904,8 @@ class H2DoorOpeningController:
     ) -> str:
         """Apply a real acquisition failure or the temporary visual-debug fallback."""
         control["hold_chain"] = self._read_chain_from(data)
+        control["followthrough_chain"] = control["hold_chain"].copy()
+        control["followthrough_active"] = False
         if DEBUG_FORCE_COMPLETE_EPISODE:
             control["stage"] = "close"
             control["closure_started"] = float(elapsed)
@@ -1814,6 +1966,12 @@ class H2DoorOpeningController:
                     # Hold what physics actually reached, not the possibly penetrating IK
                     # command that produced contact.
                     control["hold_chain"] = self._read_chain_from(data)
+                    control["followthrough_chain"] = control["hold_chain"].copy()
+                    control["followthrough_active"] = False
+                    control["followthrough_report"] = {
+                        "active": False,
+                        "stop_reason": "skipped: palm contact already persistent",
+                    }
                     control["stop_reason"] = (
                         f"persistent palm/handle contact for {GRASP_CONTACT_DWELL:.3f} s"
                     )
@@ -1844,9 +2002,28 @@ class H2DoorOpeningController:
                         control["closure_started"] = elapsed
                         control["hold_chain"] = self._read_chain_from(data)
                         control["failed"] = False
-                        control["stop_reason"] = (
-                            "deepest reachable insertion endpoint settled; closing hand"
-                        )
+                        try:
+                            followthrough, report = self._plan_grasp_followthrough(data)
+                            control["followthrough_chain"] = followthrough
+                            control["followthrough_active"] = True
+                            control["followthrough_report"] = report
+                            control["stop_reason"] = (
+                                "deepest reachable insertion endpoint settled; closing "
+                                f"with {GRASP_CLOSURE_FOLLOWTHROUGH * 1e3:.1f} mm follow-through"
+                            )
+                        except RuntimeError as error:
+                            # This refinement must not discard an otherwise usable grasp.
+                            # Close exactly as before and retain the reason in diagnostics.
+                            control["followthrough_chain"] = control["hold_chain"].copy()
+                            control["followthrough_active"] = False
+                            control["followthrough_report"] = {
+                                "active": False,
+                                "stop_reason": f"IK unavailable: {error}",
+                            }
+                            control["stop_reason"] = (
+                                "deepest reachable insertion endpoint settled; "
+                                "follow-through unavailable, closing in place"
+                            )
                         event = str(control["stop_reason"])
 
         if control["stage"] == "close":
@@ -1856,7 +2033,37 @@ class H2DoorOpeningController:
                 0.0,
                 1.0,
             ))
-            chain = np.asarray(control["hold_chain"], dtype=float)
+            if control["followthrough_active"]:
+                if detail["palm_contacts"]:
+                    measured = self._read_chain_from(data)
+                    control["hold_chain"] = measured
+                    control["followthrough_chain"] = measured.copy()
+                    control["followthrough_active"] = False
+                    control["followthrough_report"].update({
+                        "active": False,
+                        "executed_fraction": closure_fraction,
+                        "stop_reason": "palm/handle contact",
+                    })
+                    event = "grasp follow-through stopped on palm/handle contact"
+                elif detail["penetration"] < -GRASP_CONTACT_STOP_PENETRATION:
+                    measured = self._read_chain_from(data)
+                    control["hold_chain"] = measured
+                    control["followthrough_chain"] = measured.copy()
+                    control["followthrough_active"] = False
+                    control["followthrough_report"].update({
+                        "active": False,
+                        "executed_fraction": closure_fraction,
+                        "stop_reason": f"penetration {detail['penetration'] * 1e3:.1f} mm",
+                    })
+                    event = "grasp follow-through stopped on penetration limit"
+            start = np.asarray(control["hold_chain"], dtype=float)
+            target = control["followthrough_chain"]
+            if control["followthrough_active"] and target is not None:
+                chain = (1.0 - closure_fraction) * start + closure_fraction * np.asarray(
+                    target, dtype=float
+                )
+            else:
+                chain = start
             hand = grasp_hand_targets(closure_fraction, self.config.grasp_strength)
         elif control["stage"] == "failed":
             chain = np.asarray(control["hold_chain"], dtype=float)
@@ -2358,6 +2565,7 @@ class H2DoorOpeningController:
             "opening_force": opening_force,
             "machine_contact": machine_contact,
             "insertion": grasp_plan_report,
+            "followthrough": dict(grasp_control["followthrough_report"]),
             "insertion_stop_fraction": (
                 float(grasp_control["progress"])
                 if grasp_control["stage"] == "close" else None
@@ -2535,13 +2743,31 @@ class H2DoorOpeningController:
             self._opening_started = True
             self._opening_started_time = float(self.data.time)
         elif phase is DoorPhase.RELEASE:
-            # One clock for the retreat, started here and never restarted, so the plan does
-            # not jump back to its first waypoint at the RELEASE -> RETREAT boundary.
+            # Release is performed in place. Retreat receives its own clock only after the
+            # fingers are fully straight, so the former hook cannot tow the door back.
             self._release_started_time = float(self.data.time)
+            self.retreat_started_time = None
+            self._release_chain_start = np.asarray([
+                float(self.data.actuator(H2Inspire.actuator_name(name)).ctrl[0])
+                for name in OPENING_CHAIN
+            ])
+            self._release_chain = self._read_chain()
+            self._cleanup_head_hold = np.asarray([
+                float(self.data.joint("head_pitch_joint").qpos[0]),
+                float(self.data.joint("head_yaw_joint").qpos[0]),
+            ])
+        elif phase is DoorPhase.RETREAT:
             self.retreat_started_time = float(self.data.time)
-            self._contact_lost_since = None
         elif phase is DoorPhase.RETURN_HOME:
             self.home_started_time = float(self.data.time)
+            self._home_head_start = np.asarray([
+                float(self.data.joint("head_pitch_joint").qpos[0]),
+                float(self.data.joint("head_yaw_joint").qpos[0]),
+            ])
+            self._home_hand_start = {
+                suffix: float(self.data.joint(f"right_{suffix}").qpos[0])
+                for suffix in OPEN_HAND
+            }
             self._settled_since = None
 
     def _elapsed(self) -> float:
@@ -2609,8 +2835,10 @@ class H2DoorOpeningController:
         import mujoco
 
         now = float(self.data.time)
-        # The head tracks the work for the whole episode, in every phase.
-        self._command_head()
+        # Track the work until cleanup. RELEASE/RETREAT hold the last measured neck pose;
+        # RETURN_HOME explicitly interpolates it back to the episode's initial pose.
+        if self.phase not in CLEANUP_PHASES and not self.done:
+            self._command_head()
 
         if self.phase is DoorPhase.INITIALIZE:
             # Settle the open collision geometry MotionGen plans with while the arm is
@@ -2658,6 +2886,9 @@ class H2DoorOpeningController:
                     "event": event,
                     "stage": str(self._grasp_control["stage"]),
                     "stop_reason": str(self._grasp_control["stop_reason"]),
+                    "followthrough": dict(
+                        self._grasp_control["followthrough_report"]
+                    ),
                 })
             if self._grasp_control["failed"]:
                 self.failure_reason = "grasp acquisition failed: " + str(
@@ -2869,10 +3100,8 @@ class H2DoorOpeningController:
     def plan_retreat(self) -> None:
         """Plan the palm withdrawal, on entry to the cleanup.
 
-        Planned here rather than at RETREAT because the body withdraws *during* the
-        release: the two phases advance one plan on one clock, so the fingers open while
-        the palm is already backing off the bar. Without it the fingers would open against
-        a bar the palm never leaves, which is the failure the phase exists to avoid.
+        Planning is done while the opening endpoint is held, but execution begins only
+        after the dedicated release ramp has fully straightened the fingers.
         """
         from simple.planning.h2_door_opening import plan_retreat
 
@@ -2928,29 +3157,47 @@ class H2DoorOpeningController:
             return 0.0
         return min((now - self._release_started_time) / self.config.release_duration, 1.0)
 
-    def _cleanup_substep(self, now: float) -> None:
-        """One physics step of RELEASE / RETREAT / RETURN_HOME.
+    def _retreat_command_time(self, now: float) -> float:
+        """Retreat plan time with zero velocity at both physical endpoints."""
+        assert self.retreat_started_time is not None and self.retreat_plan is not None
+        duration = float(self.retreat_plan.duration)
+        progress = float(np.clip((now - self.retreat_started_time) / duration, 0.0, 1.0))
+        smooth = progress * progress * (3.0 - 2.0 * progress)
+        return smooth * duration
 
-        The retreat plan is advanced on a single clock across RELEASE and RETREAT, so the
-        withdrawal does not restart at the phase boundary.
-        """
+    def _cleanup_substep(self, now: float) -> None:
+        """One physics step of RELEASE / RETREAT / RETURN_HOME."""
         assert self.retreat_plan is not None or self.phase is DoorPhase.RETURN_HOME
 
-        if self.phase in (DoorPhase.RELEASE, DoorPhase.RETREAT):
-            assert self.retreat_started_time is not None
-            command_time = min(now - self.retreat_started_time, self.retreat_plan.duration)
-            self._command_chain(self.retreat_plan.interpolate(command_time))
-            # Release is a factor on the closure the grasp holds, not a decrease of it: at
-            # progress 1.0 this is exactly the open hand.
+        if self.phase is DoorPhase.RELEASE:
+            assert self._release_chain_start is not None and self._release_chain is not None
             progress = self._release_progress(now)
-            self._command_right_hand(
-                grasp_hand_targets(1.0 - progress, self.config.grasp_strength)
+            self._command_chain(
+                (1.0 - progress) * self._release_chain_start
+                + progress * self._release_chain
             )
+            self._command_right_hand(
+                release_hand_targets(progress, self.config.grasp_strength)
+            )
+            self._command_head_pose(self._cleanup_head_hold)
+        elif self.phase is DoorPhase.RETREAT:
+            assert self.retreat_started_time is not None
+            command_time = self._retreat_command_time(now)
+            self._command_chain(self.retreat_plan.interpolate(command_time))
+            self._command_right_hand(APPROACH_HAND)
+            self._command_head_pose(self._cleanup_head_hold)
         else:
             assert self.home_started_time is not None and self.home_target is not None
             blend = min((now - self.home_started_time) / self.config.home_duration, 1.0)
             self._command_chain((1.0 - blend) * self._home_start + blend * self.home_target)
-            self._command_right_hand(OPEN_HAND)
+            self._command_right_hand({
+                suffix: (1.0 - blend) * self._home_hand_start[suffix]
+                + blend * self._initial_right_hand[suffix]
+                for suffix in OPEN_HAND
+            })
+            self._command_head_pose(
+                (1.0 - blend) * self._home_head_start + blend * self._initial_head
+            )
 
         self._sample_cleanup()
         self._advance_cleanup(now)
@@ -2960,33 +3207,18 @@ class H2DoorOpeningController:
         elapsed = self._elapsed()
 
         if self.phase is DoorPhase.RELEASE:
-            # The dwell may not start before the hand has finished opening: contacts clear
-            # transiently part way through the ramp and come back, and crediting that would
-            # let the retreat begin from a hand that is still closing.
-            if self._release_progress(now) < 1.0:
-                self._contact_lost_since = None
-            elif detail["contacts"] < self.config.minimum_grasp_contacts:
-                if self._contact_lost_since is None:
-                    self._contact_lost_since = now
-            else:
-                self._contact_lost_since = None
-
-            if (self._contact_lost_since is not None
-                    and now - self._contact_lost_since >= self.config.contact_loss_timeout):
+            # Contact count is diagnostic only. Once the hand-opening ramp is complete,
+            # retreat starts even if a fingertip is still grazing the handle or panel.
+            if self._release_progress(now) >= 1.0:
                 self.door_position_after_release = self.door_position
                 self.metrics["release"] = {
                     "duration": elapsed,
                     "contacts_at_end": detail["contacts"],
                     "digits_at_end": len(detail["digits"]),
                     "door_after_release": self.door_position_after_release,
+                    "transition": "time_based_contacts_are_diagnostic_only",
                 }
                 self._enter(DoorPhase.RETREAT)
-            elif elapsed >= self.config.release_timeout:
-                self.failure_reason = (
-                    f"hand failed to release the handle "
-                    f"({detail['contacts']} contacts still on the door)"
-                )
-                self._enter(DoorPhase.FAILED)
 
         elif self.phase is DoorPhase.RETREAT:
             assert self.retreat_started_time is not None
@@ -2996,8 +3228,10 @@ class H2DoorOpeningController:
                 self.metrics["retreat"]["palm_handle_distance"] = self.palm_handle_error()
                 self._home_start = self._read_chain()
                 self.home_target = self._approach_start.copy()
-                self.metrics["home"] = {"planner": "validated_joint_blend",
-                                        "duration": self.config.home_duration}
+                self.metrics["home"] = {
+                    "planner": "validated_joint_blend_with_head_and_hand",
+                    "duration": self.config.home_duration,
+                }
                 self._enter(DoorPhase.RETURN_HOME)
             elif elapsed >= self.config.retreat_timeout:
                 self.failure_reason = "retreat timed out"
@@ -3006,12 +3240,27 @@ class H2DoorOpeningController:
         elif self.phase is DoorPhase.RETURN_HOME:
             assert self.home_started_time is not None
             commanded = (now - self.home_started_time) >= self.config.home_duration
+            errors = {
+                name: abs(float(self.data.joint(name).qpos[0]) - initial)
+                for name, initial in self._initial_actuated.items()
+            }
+            right_hand_names = {f"right_{suffix}" for suffix in OPEN_HAND}
+            hand_position_error = max(
+                (error for name, error in errors.items() if name in right_hand_names),
+                default=0.0,
+            )
+            position_error = max(
+                (error for name, error in errors.items() if name not in right_hand_names),
+                default=0.0,
+            )
             speed = float(np.max(np.abs(
-                [self.data.joint(name).qvel[0] for name in OPENING_CHAIN]
+                [self.data.joint(name).qvel[0] for name in ACTUATED_JOINTS]
             )))
             if not commanded:
                 self._settled_since = None
-            elif speed <= self.config.return_settle_velocity:
+            elif (speed <= self.config.return_settle_velocity
+                  and position_error <= self.config.return_position_tolerance
+                  and hand_position_error <= self.config.return_hand_position_tolerance):
                 if self._settled_since is None:
                     self._settled_since = now
             else:
@@ -3021,12 +3270,26 @@ class H2DoorOpeningController:
                     and now - self._settled_since >= self.config.return_settle_dwell):
                 self.metrics["home"].update({
                     "tracking_error": float(np.max(np.abs(self.home_target - self._read_chain()))),
+                    "non_hand_position_error": position_error,
+                    "hand_position_error": hand_position_error,
+                    "head_position_error": float(np.max(np.abs(
+                        self._initial_head - np.asarray([
+                            float(self.data.joint("head_pitch_joint").qpos[0]),
+                            float(self.data.joint("head_yaw_joint").qpos[0]),
+                        ])
+                    ))),
                     "settle_velocity": speed, "success": True,
                 })
                 self.cleanup_success = True
                 self._enter(DoorPhase.COMPLETE)
             elif elapsed >= self.config.home_timeout:
-                self.metrics.setdefault("home", {})["success"] = False
+                self.metrics.setdefault("home", {}).update({
+                    "success": False,
+                    "non_hand_position_error": position_error,
+                    "hand_position_error": hand_position_error,
+                    "settle_velocity": speed,
+                    "worst_joint": max(errors, key=errors.get) if errors else "",
+                })
                 self.failure_reason = (
                     "return home timed out"
                     if commanded else "return-home trajectory never finished"
@@ -3060,9 +3323,16 @@ class H2DoorOpeningController:
                     self._cleanup_contacts.append(f"{other} <-> {DOOR_BODY}")
 
     def _cleanup_tracking_error(self) -> float:
-        if self.phase in (DoorPhase.RELEASE, DoorPhase.RETREAT) and self.retreat_plan is not None:
-            command_time = min(float(self.data.time) - (self.retreat_started_time or 0.0),
-                               self.retreat_plan.duration)
+        if (self.phase is DoorPhase.RELEASE
+                and self._release_chain_start is not None
+                and self._release_chain is not None):
+            progress = self._release_progress(float(self.data.time))
+            commanded = (
+                (1.0 - progress) * self._release_chain_start
+                + progress * self._release_chain
+            )
+        elif self.phase is DoorPhase.RETREAT and self.retreat_plan is not None:
+            command_time = self._retreat_command_time(float(self.data.time))
             commanded = self.retreat_plan.interpolate(command_time)
         elif self.phase is DoorPhase.RETURN_HOME and self.home_target is not None:
             blend = min((float(self.data.time) - (self.home_started_time or 0.0))

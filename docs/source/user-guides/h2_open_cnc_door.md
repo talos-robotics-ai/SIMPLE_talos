@@ -81,7 +81,7 @@ than unrelated solver randomness.
 | `EXECUTE_OPENING` | the optimized `q(t)` is tracked; the door is released and dragged open |
 | `HOLD` | the final command is held while the plant settles |
 | `DOOR_OPEN_SUCCESS` | the physical `door_slide` success is latched |
-| `RELEASE` / `RETREAT` / `RETURN_HOME` | the hand lets go, withdraws and returns to its initial arm pose |
+| `RELEASE` / `RETREAT` / `RETURN_HOME` | while the thumb disengages and the fingers open completely, the arm command blends continuously from the final opening target to its measured state; a zero-endpoint-velocity retreat then runs regardless of residual contact count, and the opening chain, hand and head return to their measured initial poses (with a separate 0.15 rad tolerance for the compliant hand) |
 | `COMPLETE` / `FAILED` | cleanup completed, or an unrecoverable phase failed |
 
 ## The optimizer
@@ -166,11 +166,14 @@ the fixed Inspire links into the wrist body: only the `right_palm_force_sensor` 
 mesh touching either handle mesh pauses insertion. A 75 ms persistent palm contact freezes
 the measured arm configuration and starts finger closure; a transient palm contact resumes
 insertion at one quarter speed. If the deepest valid command settles without persistent
-palm contact, closure starts from the measured pose rather than asking the palm origin to
-enter the cylinder. MC70 collision checking is disabled only for this intentional-contact
+palm contact, closure starts from the measured pose and a separate fixed-orientation IK
+target adds a 5 mm Cartesian follow-through toward the live handle point while the fingers
+close. MuJoCo stops that extra advance at the first palm/handle contact or at the 2 mm
+penetration guard; if the extra IK target is unavailable, closure falls back to the
+measured pose. MC70 collision checking is disabled only for this intentional-contact
 segment; robot self-collision and MuJoCo contact physics remain active.
 The four fingers use the task's `grasp_strength` (nominally 0.50). Thumb closure is staged:
-`thumb_1` reaches 0.50 strength during the first half of closure, while `thumb_2` starts at
+`thumb_1` reaches 1.00 strength during the first half of closure, while `thumb_2` starts at
 25 % progress and reaches 0.90 strength at the end, so its two mimic-driven distal joints
 curl only after the base is opposed. The whole grasp frame is neutral around the bar
 (`PREGRASP_BAR_ANGLE = 0`), rotated -15 degrees from the poorly opposed checkpoint.
