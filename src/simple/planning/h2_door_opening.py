@@ -35,20 +35,11 @@ from simple.planning.casadi_kinematics import OpeningKinematics
 #: full Inspire range. One definition on purpose, shared by the planner and the runtime,
 #: so a plan is never validated against a hand shape the robot does not adopt.
 #:
-#: 0.50 rather than a harder squeeze because the load is tiny and the grip is not. The door
-#: resists with its frictionloss alone -- measured, the steady pull draws 1.007 N along the
-#: slide against a nominal 1.0 N -- while the fingers have a friction coefficient of 3.0, so
-#: 0.50 still leaves a tangential capacity of roughly 58 N, about 58x what the pull needs.
-#: What the extra squeeze *did* buy was a preload: closing at 0.90 against the pinned door
-#: stores 9-13 N on the slide axis, and releasing the pin fires it into a 30 kg leaf. The
-#: strength sweep at the chosen grasp pose, measuring the door's spontaneous displacement
-#: when the pin is released with the arm and fingers held still:
-#:
-#:     0.90 -> 81.1 mm      0.70 -> 32.9 mm      0.50 -> 0.02 mm
-#:
-#: Five digits and 0.001 m/s of slip are retained at 0.50; below it the grasp starts
-#: shedding digits (0.35 -> 4, 0.25 -> 2).
-GRASP_STRENGTH = 0.50
+#: Full commanded closure for the index, middle, ring and little fingers. The thumb keeps
+#: its task-specific adduction/flexion strengths and timing in ``grasp_hand_targets``.
+#: A full positional squeeze can increase axial preload on the pinned door; the existing
+#: grasp diagnostics retain that measurement so this trial remains observable.
+GRASP_STRENGTH = 1.00
 
 #: The handle bar is vertical, so the closed fingers can pivot around it like a hinge and
 #: rotation about this axis is nearly free for the grasp, while the two perpendicular
@@ -64,11 +55,12 @@ MAX_TOTAL_TOOL_ROTATION = 1.57
 #: frees the handle travels along the tool frame's -Y column.
 RETREAT_TOOL_AXIS_COLUMN = 1
 
-#: The validated opening request. Every accepted reference run used these.
-OPENING_DISTANCE = 0.70
-#: How much further than the requested travel the palm path is planned for, to absorb the
-#: arm's steady-state tracking lag under the door's friction load.
-OPENING_OVERTRAVEL = 0.05
+#: Open to the MC70 joint's physical upper limit. No overtravel is added at this endpoint:
+#: asking the palm to continue beyond a saturated door would only preload the grasp before
+#: release. The task controller latches the door at the position physically reached after
+#: the complete trajectory.
+OPENING_DISTANCE = 0.80
+OPENING_OVERTRAVEL = 0.0
 OPENING_DURATION = 25.0
 OPENING_NODES = 39
 OPENING_MAX_JOINT_STEP = 0.12

@@ -34,6 +34,7 @@ from typing import Any, Dict, List, Tuple
 
 import numpy as np
 
+from simple.core.asset import VisualOverride
 from simple.core.robot import CameraMount, Robot
 from simple.core.controller import ControllerCfg
 from simple.robots.controllers.qpos import PDJointPosControllerCfg
@@ -83,6 +84,62 @@ UPPER_BODY_JOINTS = (
 )
 ACTUATED_JOINTS = LEG_JOINTS + UPPER_BODY_JOINTS
 MIMIC_JOINTS = LEFT_HAND_MIMIC_JOINTS + RIGHT_HAND_MIMIC_JOINTS
+
+#: Runtime PBR visuals, exported from ``h2_assets/H2_inspire_pbr.blend`` by
+#: ``tools/export_h2_inspire_pbr_glb.py``. One GLB per MuJoCo body, each expressed in that
+#: body's own frame, so the runtime override is ``T_world_body @ identity``.
+#:
+#: The manifest is read rather than transcribed: 56 hand-written entries would be 56 chances
+#: for the declaration to drift from what was actually exported.
+PBR_VISUAL_MANIFEST = "robots/h2_inspire/visual_pbr/manifest.json"
+
+#: MuJoCo merges a fixed-base robot's root into the world body when its MJCF is attached to
+#: a frame, so the pelvis has no body of its own and ``world`` never moves. Its visual is
+#: therefore anchored to the robot's *placement* instead, which only the caller knows --
+#: hence the ``base_pose`` argument below. Everything else rides a real body.
+PBR_ROOT_BODY = "world"
+
+_PBR_CACHE: List[Dict[str, Any]] | None = None
+
+
+def _pbr_manifest() -> List[Dict[str, Any]]:
+    """The exported visual manifest, read once."""
+    global _PBR_CACHE
+    if _PBR_CACHE is None:
+        import json
+
+        with open(resolve_data_path(PBR_VISUAL_MANIFEST)) as handle:
+            _PBR_CACHE = json.load(handle)["bodies"]
+    return _PBR_CACHE
+
+
+def pbr_visual_overrides(base_pose=None) -> Tuple[VisualOverride, ...]:
+    """Render replacements for the H2 + Inspire visuals.
+
+    Args:
+        base_pose: ``(position, quaternion_wxyz)`` the robot is attached at. Supplying it
+            adds the pelvis, which has no MuJoCo body of its own; omitting it returns only
+            the overrides that ride a real body and are therefore correct at any placement.
+
+    Every entry carries an identity offset: the GLBs are already body-local, so the runtime
+    composes ``T_world_body @ identity``. Nothing here bakes a world pose into an asset.
+    """
+    overrides = []
+    for entry in _pbr_manifest():
+        if entry["mujoco_body"] == PBR_ROOT_BODY:
+            if base_pose is None:
+                continue
+            position, quaternion = base_pose
+            overrides.append(VisualOverride(
+                body=PBR_ROOT_BODY, path=entry["glb"],
+                pos=tuple(float(v) for v in position),
+                quat=tuple(float(v) for v in quaternion)))
+            continue
+        overrides.append(VisualOverride(
+            body=entry["mujoco_body"], path=entry["glb"],
+            pos=tuple(entry["local_pos"]), quat=tuple(entry["local_quat_wxyz"])))
+    return tuple(overrides)
+
 
 #: Default upper-body pose; everything else rests at zero.
 ARMS_DOWN: Dict[str, float] = {

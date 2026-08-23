@@ -49,7 +49,9 @@ from simple.planning.h2_door_opening import (
     RETREAT_DISTANCE, RETREAT_DURATION, RETREAT_HANDOFF_EXTRA_MARGIN,
     RETREAT_INITIAL_BOUND_TOLERANCE,
 )
-from simple.robots.h2_inspire import ACTUATED_JOINTS, CLOSED_HAND, H2Inspire, OPEN_HAND
+from simple.robots.h2_inspire import (
+    ACTUATED_JOINTS, CLOSED_HAND, H2Inspire, OPEN_HAND, pbr_visual_overrides,
+)
 from simple.sensors.config import CameraCfg
 from simple.tasks.registry import TaskRegistry
 
@@ -76,10 +78,15 @@ PREGRASP_RIGHT_OFFSET = 0.03
 #: along one of its own axes: after the physical approach has settled, its direction comes
 #: from the complete line between its measured position and the live, DR-shifted handle
 #: point. Both the frontal and lateral offsets are therefore corrected before contact.
-#: The insertion attraction point is the centre of the physical bar.  This is deliberately
-#: inside the collision geometry: cuRobo ignores the complete CNC during insertion and
-#: MuJoCo contact terminates the physical advance before the palm can reach this command.
+#: The insertion attraction point lies halfway from the physical bar centre toward the
+#: door face.  At the widest section the complete protrusion is about 73 mm: roughly 35 mm
+#: is the bar itself and 38 mm is empty space between its door-facing surface and the panel.
+#: The handle site falls on that surface at this section, hence a 19 mm shift along the
+#: site's +X reaches the middle of the free gap.  cuRobo ignores the complete CNC during
+#: insertion and MuJoCo contact terminates the physical advance before the palm can reach a
+#: command blocked by the handle or panel.
 GRASP_PALM_CLEARANCE = 0.0
+GRASP_TARGET_TOWARD_DOOR = 0.019
 GRASP_INSERTION_WAYPOINTS = 12
 GRASP_INSERTION_DURATION = 1.5
 
@@ -171,24 +178,12 @@ PREGRASP_BAR_ANGLE = np.deg2rad(0.0)
 DOOR_FRICTIONLOSS = 1.0
 FINGER_FRICTION = 3.0
 
-#: Actuator stiffness relative to the model's own gains, per phase.
-#:
-#: The reference implementation softened the grasp to 0.25 so the arm complies with the
-#: handle instead of fighting it as the fingers close, and reported the resulting waist
-#: tilt settling "a few degrees off zero", inside the +-5 degree task limit. Measured here
-#: it does not: the closing fingers load the pinned door and the torso settles at
-#:
-#:     scale 0.25 -> waist pitch 0.132 rad (7.6 deg)   outside the limit
-#:     scale 0.50 -> 0.091 rad (5.2 deg)               outside the limit
-#:     scale 1.00 -> 0.064 rad (3.7 deg)               inside, 7 grasp contacts
-#:
-#: The optimizer binds node 0 to the measured state, so a torso outside the task limit
-#: makes the opening unplannable -- and relaxing the limit instead would let it plan from
-#: an attitude the task declares illegal. Full gain is used, which is the same value the
-#: reference already uses for the opening phase itself.
-PREGRASP_STIFFNESS_SCALE = 1.00
-GRASP_STIFFNESS_SCALE = 1.00
-OPENING_STIFFNESS_SCALE = 1.00
+#: Actuator stiffness relative to the model's own gains. The complete commanded chain uses
+#: 50% of its nominal stiffness throughout approach, grasp, opening and cleanup. This is
+#: independent from ``GRASP_STRENGTH``: the fingers still receive their fully closed target.
+PREGRASP_STIFFNESS_SCALE = 0.50
+GRASP_STIFFNESS_SCALE = 0.50
+OPENING_STIFFNESS_SCALE = 0.50
 
 
 #: Lower bound on the episode budget: the nominal lifecycle including cleanup is ~1200
@@ -217,7 +212,10 @@ NOMINAL_LIGHTS: Tuple[Dict[str, Any], ...] = (
 #: initialized it, and the 12 mimic joints are never commanded at all.
 #:
 #: This is the action vector a recorder would write, in this order.
-ACTION_JOINTS: Tuple[str, ...] = OPENING_CHAIN + tuple(f"right_{s}" for s in CLOSED_HAND)
+RIGHT_HAND_ACTION_JOINTS: Tuple[str, ...] = tuple(
+    f"right_{suffix}" for suffix in CLOSED_HAND
+)
+ACTION_JOINTS: Tuple[str, ...] = OPENING_CHAIN + RIGHT_HAND_ACTION_JOINTS
 
 #: The proprioceptive state vector: every actuated joint, then the door.
 STATE_JOINTS: Tuple[str, ...] = tuple(ACTUATED_JOINTS) + (DOOR_JOINT,)
@@ -517,6 +515,9 @@ HEAD_CAMERA_PITCH = 0.0
 HEAD_CAMERA_FOV = np.deg2rad(70.0)
 HEAD_CAMERA_NEAR = 0.05
 HEAD_CAMERA_FAR = 20.0
+#: Task-specific rest pose for the physical neck. Positive pitch points this H2 head down.
+#: The controller writes it as the reset state, then records it as the return-home target.
+INITIAL_HEAD_PITCH = np.deg2rad(10.0)
 #: Where the head looks. The handle site is the manipulation region's own landmark, and it
 #: travels with the door, so the gaze follows the work rather than a fixed direction.
 HEAD_GAZE_TARGET: str = HANDLE_SITE
@@ -603,13 +604,20 @@ class DoorTaskConfig:
     hold_duration: float = 1.0
 
     #: Cleanup. The arm remains still while the thumb disengages and the fingers reach the
-    #: fully open approach shape. Retreat starts only after this fixed-duration ramp; its
-    #: transition is deliberately not gated by contact count because harmless grazing must
-    #: never prevent the robot from returning home.
-    release_ramp_duration: float = 0.8
+    #: fully open approach shape. After this command ramp, measured hand position (with a
+    #: finite timeout), not contact count, decides when retreat may begin.
+    release_ramp_duration: float = 1.5
+    #: RELEASE remains contact-independent, but a compliant hand needs time to physically
+    #: follow its open command. Retreat starts when all six masters are this close to
+    #: APPROACH_HAND, or at the timeout below so a blocked finger can never hang cleanup.
+    release_hand_position_tolerance: float = 0.12
+    release_timeout: float = 3.0
     retreat_distance: float = RETREAT_DISTANCE
     retreat_duration: float = RETREAT_DURATION
     home_duration: float = 4.0
+    #: Duration of the cleanup stiffness interpolation. With a uniform task-wide scale the
+    #: endpoints coincide, but the path is retained for future phase-specific tuning.
+    home_stiffness_ramp_duration: float = 1.0
     #: Joint speed at or below which the return-home motion counts as settled, in rad/s
     #: over every actuated joint. The return trajectory finishes while the arm is still
     #: moving -- the wrists are the softest joints on the robot (kp 4) and relax with a
@@ -617,7 +625,10 @@ class DoorTaskConfig:
     #: *commanded* would record the least representative instant of the whole motion.
     return_settle_velocity: float = 0.010
     return_position_tolerance: float = 0.10
-    return_hand_position_tolerance: float = 0.15
+    #: The compliant thumb_2 joint settles about 0.19-0.20 rad short of its zero command
+    #: after a full-strength grasp. At that pose the hand is visibly open and clear; 0.22
+    #: admits that repeatable residual without weakening the arm/torso return criterion.
+    return_hand_position_tolerance: float = 0.22
     return_settle_dwell: float = 0.3
     #: Per-phase deadlines, so retreat and return-home cannot hang the episode.
     retreat_timeout: float = 8.0
@@ -689,6 +700,11 @@ class H2OpenCNCDoorTask(Task):
     #: grasp selection and the constrained door-opening controller remain task-specific.
     agent_cls: str = "simple.tasks.h2_open_cnc_door:H2DoorAgent"
 
+    #: Render the robot from ``data/robots/h2_inspire/visual_pbr`` rather than from the
+    #: MJCF's own visual geoms. Physics is identical either way -- the overrides carry no
+    #: collision, no joints and no mass -- so this is purely an A/B switch for the visuals.
+    pbr_robot_visuals: bool = True
+
     robot_cfg: Dict[str, Any] = dict(uid="h2_inspire")
     sensor_cfgs: Dict[str, Any] = {}
     dr_cfgs: Dict[str, Any] = {}
@@ -706,6 +722,8 @@ class H2OpenCNCDoorTask(Task):
         physics_dt: float | None = None,
         max_episode_steps: int | None = None,
         seed: int | None = None,
+        physical_probe: bool = True,
+        enable_debug_camera: bool = False,
         **kwargs: Any,  # scene_uid / target_object and friends: this task ignores them
     ) -> None:
         # Level 0 with no randomizers: a nominal scene and no variation, with the hooks in
@@ -724,6 +742,8 @@ class H2OpenCNCDoorTask(Task):
         if max_episode_steps is not None:
             self.metadata["max_episode_steps"] = max(int(max_episode_steps), MIN_EPISODE_STEPS)
         self.seed = seed
+        self.physical_probe = bool(physical_probe)
+        self.enable_debug_camera = bool(enable_debug_camera)
         self.dr_sample = DoorTaskDR()
         #: Filled by the controller as the episode ends; recorded in ``state_dict``.
         self.last_quality: Dict[str, Any] = {}
@@ -762,6 +782,16 @@ class H2OpenCNCDoorTask(Task):
             position=self.robot_world_position.tolist(),
             quaternion=list(self.robot_world_quaternion),
         )
+        # Render the robot from the Blender-authored PBR GLBs instead of its MJCF geoms.
+        # Declared on the *actor* rather than on the robot because one of the 56 visuals --
+        # the pelvis -- has no MuJoCo body to ride: attaching a fixed-base robot merges its
+        # root into `world`, so that visual is anchored to the placement, which only the
+        # thing doing the placing knows. Physics is untouched either way; this decides only
+        # what is drawn.
+        if self.pbr_robot_visuals:
+            layout.actors["robot"].visual_overrides = pbr_visual_overrides(
+                base_pose=(self.robot_world_position, self.robot_world_quaternion)
+            )
 
         scene = _DoorScene()
         layout.add_primitive("table", scene.table)
@@ -791,16 +821,17 @@ class H2OpenCNCDoorTask(Task):
                           eulers=[0.0, HEAD_CAMERA_PITCH, 0.0]),
             ),
         )
-        # external: world-mounted three-quarter view of the door. Debugging only.
-        layout.add_camera(
-            "external",
-            CameraCfg(
-                uid="mc70_external", mount="eye_on_base", width=width, height=height,
-                fov=np.deg2rad(55.0), near=0.1, far=40.0, focal_length=1.88,
-                pose=dict(position=[3.2, -4.0, 2.2],
-                          eulers=[0.0, np.deg2rad(13.0), np.deg2rad(133.0)]),
-            ),
-        )
+        if self.enable_debug_camera:
+            # external: world-mounted three-quarter view of the door. Debugging only.
+            layout.add_camera(
+                "external",
+                CameraCfg(
+                    uid="mc70_external", mount="eye_on_base", width=width, height=height,
+                    fov=np.deg2rad(55.0), near=0.1, far=40.0, focal_length=1.88,
+                    pose=dict(position=[3.2, -4.0, 2.2],
+                              eulers=[0.0, np.deg2rad(13.0), np.deg2rad(133.0)]),
+                ),
+            )
         self._layout = layout
 
     @property
@@ -844,13 +875,14 @@ class H2OpenCNCDoorTask(Task):
 
     @property
     def observation_space(self) -> spaces.Space:
-        """``state`` (44,) plus the external RGB camera."""
+        """``state`` plus the policy camera and, when requested, the debug camera."""
         image = spaces.Box(low=0, high=255, shape=(self._height, self._width, 3),
                            dtype=np.uint8)
         # Insertion order is the recorded order: state, then cameras in CAMERA_ORDER.
         spec = {"state": spaces.Box(low=-np.inf, high=np.inf, shape=(len(STATE_JOINTS),),
                                     dtype=np.float32)}
-        for name in CAMERA_ORDER:
+        camera_order = CAMERA_ORDER if self.enable_debug_camera else (self.primary_policy_camera,)
+        for name in camera_order:
             spec[name] = image
         return spaces.Dict(spec)
 
@@ -954,13 +986,21 @@ class H2OpenCNCDoorTask(Task):
                 "grasp_insertion_waypoints": self.config.grasp_insertion_waypoints,
                 "grasp_closure_followthrough": GRASP_CLOSURE_FOLLOWTHROUGH,
                 "release_duration": self.config.release_duration,
+                "release_hand_position_tolerance": (
+                    self.config.release_hand_position_tolerance
+                ),
+                "release_timeout": self.config.release_timeout,
                 "retreat_duration": self.config.retreat_duration,
+                "home_stiffness_ramp_duration": self.config.home_stiffness_ramp_duration,
                 "home_duration": self.config.home_duration,
                 "return_position_tolerance": self.config.return_position_tolerance,
                 "return_hand_position_tolerance": (
                     self.config.return_hand_position_tolerance
                 ),
                 "return_settle_velocity": self.config.return_settle_velocity,
+                "initial_head_pitch": INITIAL_HEAD_PITCH,
+                "physical_probe": self.physical_probe,
+                "debug_camera": self.enable_debug_camera,
             },
         }
 
@@ -1078,7 +1118,8 @@ class H2DoorOpeningController:
 
     MuJoCo is stepped by the caller; this only writes actuator targets and the applied
     bias force, and reads state back. It never advances physics itself, and it never
-    writes ``door_slide`` except to hold it shut before the opening starts.
+    writes ``door_slide`` only for the two explicit mechanical stops represented by the
+    task: pinned shut before opening and latched at the achieved open endpoint for cleanup.
     """
 
     def __init__(self, task: H2OpenCNCDoorTask, model, data, *, verbose: bool = True,
@@ -1125,6 +1166,20 @@ class H2DoorOpeningController:
         self.solver_success = False
         self.solver_message = ""
         self.failure_reason = ""
+
+        # Start from the task's real neck rest pose, rather than rendering one frame at
+        # zero and then slewing down. This value is captured below in ``_initial_head`` and
+        # is therefore also the exact target used by RETURN_HOME.
+        head_pitch_joint = model.joint("head_pitch_joint")
+        head_pitch = float(np.clip(
+            INITIAL_HEAD_PITCH,
+            model.jnt_range[head_pitch_joint.id, 0],
+            model.jnt_range[head_pitch_joint.id, 1],
+        ))
+        data.qpos[head_pitch_joint.qposadr[0]] = head_pitch
+        data.qvel[head_pitch_joint.dofadr[0]] = 0.0
+        data.actuator(H2Inspire.actuator_name("head_pitch_joint")).ctrl = head_pitch
+        mujoco.mj_forward(model, data)
 
         self._door_qpos_address = int(model.joint(DOOR_JOINT).qposadr[0])
         self._door_dof_address = int(model.joint(DOOR_JOINT).dofadr[0])
@@ -1173,6 +1228,15 @@ class H2DoorOpeningController:
         self._door_joint_id = int(model.joint(DOOR_JOINT).id)
         self._door_body_id = int(model.body(DOOR_BODY).id)
         self._closed_door_position = float(data.qpos[self._door_qpos_address])
+        self._door_open_limit = (
+            float(model.jnt_range[self._door_joint_id, 1]) - self._closed_door_position
+        )
+        if self.config.opening_distance > self._door_open_limit + 1e-9:
+            raise ValueError(
+                f"opening target {self.config.opening_distance:.3f} m exceeds the MC70 "
+                f"joint limit {self._door_open_limit:.3f} m"
+            )
+        self._door_latched_position: float | None = None
         self._opening_started = False
         self._opening_started_time: float | None = None
 
@@ -1227,12 +1291,12 @@ class H2DoorOpeningController:
 
     def _capture_baseline(self) -> _Baseline:
         actuator_ids, dof_addresses = [], []
-        for joint_name in OPENING_CHAIN:
+        for joint_name in ACTION_JOINTS:
             actuator_ids.append(int(self.model.actuator(H2Inspire.actuator_name(joint_name)).id))
             dof_addresses.append(int(self.model.joint(joint_name).dofadr[0]))
         actuator_ids = np.asarray(actuator_ids, dtype=int)
         return _Baseline(
-            joint_names=OPENING_CHAIN,
+            joint_names=ACTION_JOINTS,
             actuator_ids=actuator_ids,
             dof_addresses=np.asarray(dof_addresses, dtype=int),
             gain=self.model.actuator_gainprm[actuator_ids, 0].copy(),
@@ -1647,8 +1711,9 @@ class H2DoorOpeningController:
         """Solve a straight Cartesian palm insertion from the measured physical state.
 
         The direction is fixed once, at the beginning of grasp acquisition, from the
-        measured palm position directly to the live selected point at the centre of the
-        handle. Orientation is the orientation actually reached after MotionGen.
+        measured palm position directly to the live selected point halfway between the
+        handle centre and the door. Orientation is the orientation actually reached after
+        MotionGen.
         Consecutive IK problems are warm-started from the preceding solution, producing a
         joint path along that Cartesian line with the complete CNC absent from the cuRobo
         world. The target is intentionally inside the bar: if a deeper waypoint has no IK,
@@ -1675,11 +1740,15 @@ class H2DoorOpeningController:
         handle_position = pelvis_rotation.T @ (handle_world - pelvis_position)
         handle_rotation = pelvis_rotation.T @ handle_rotation_world
         selected_handle_position = handle_position + self.dr.grasp_height * handle_rotation[:, 2]
+        grasp_target_position = (
+            selected_handle_position
+            + GRASP_TARGET_TOWARD_DOOR * handle_rotation[:, 0]
+        )
 
-        displacement = selected_handle_position - palm_position
+        displacement = grasp_target_position - palm_position
         distance = float(np.linalg.norm(displacement))
         if distance <= 1e-9:
-            raise RuntimeError("cannot define grasp insertion direction: palm is at handle centre")
+            raise RuntimeError("cannot define grasp insertion direction: palm is at grasp target")
 
         # Correct both the frontal and lateral pregrasp offsets. The door is pinned during
         # acquisition, so this is a contact-forming motion rather than part of the passive
@@ -1692,7 +1761,8 @@ class H2DoorOpeningController:
             return start_chain[None, :], {
                 "points": 1,
                 "start_distance": distance,
-                "target": "handle_center",
+                "target": "handle_door_midpoint",
+                "target_toward_door": GRASP_TARGET_TOWARD_DOOR,
                 "travel": 0.0,
                 "clearance": self.config.grasp_palm_clearance,
                 "direction": direction.tolist(),
@@ -1761,14 +1831,15 @@ class H2DoorOpeningController:
         if solved_waypoints == 0:
             raise RuntimeError(
                 "cuRobo found no IK for the first grasp insertion waypoint toward "
-                "the handle centre"
+                "the handle-door midpoint"
             )
         solved_fraction = solved_waypoints / waypoint_count
         endpoint_distance = max(0.0, distance - solved_fraction * travel)
         return np.asarray(trajectory), {
             "points": len(trajectory),
             "start_distance": distance,
-            "target": "handle_center",
+            "target": "handle_door_midpoint",
+            "target_toward_door": GRASP_TARGET_TOWARD_DOOR,
             "travel": travel,
             "clearance": self.config.grasp_palm_clearance,
             "solved_waypoints": solved_waypoints,
@@ -1787,9 +1858,10 @@ class H2DoorOpeningController:
 
         This is deliberately a separate IK target rather than an extrapolation in joint
         space. It keeps the palm orientation reached by the approach and points directly
-        from the live palm site to the height-randomized handle point. As for insertion,
-        the CNC is absent from the cuRobo world while robot self-collision remains active;
-        MuJoCo contacts decide how much of the command can physically be executed.
+        from the live palm site to the height-randomized handle-door midpoint. As for
+        insertion, the CNC is absent from the cuRobo world while robot self-collision
+        remains active; MuJoCo contacts decide how much of the command can physically be
+        executed.
         """
         import mujoco
         import torch
@@ -1812,11 +1884,15 @@ class H2DoorOpeningController:
         handle_position = pelvis_rotation.T @ (handle_world - pelvis_position)
         handle_rotation = pelvis_rotation.T @ handle_rotation_world
         selected_handle_position = handle_position + self.dr.grasp_height * handle_rotation[:, 2]
+        grasp_target_position = (
+            selected_handle_position
+            + GRASP_TARGET_TOWARD_DOOR * handle_rotation[:, 0]
+        )
 
-        displacement = selected_handle_position - palm_position
+        displacement = grasp_target_position - palm_position
         distance = float(np.linalg.norm(displacement))
         if distance <= 1e-9:
-            raise RuntimeError("cannot define grasp follow-through: palm is at handle centre")
+            raise RuntimeError("cannot define grasp follow-through: palm is at grasp target")
         direction = displacement / distance
         travel = min(GRASP_CLOSURE_FOLLOWTHROUGH, distance)
         target_position = palm_position + travel * direction
@@ -1871,6 +1947,8 @@ class H2DoorOpeningController:
             "requested_travel": GRASP_CLOSURE_FOLLOWTHROUGH,
             "planned_travel": travel,
             "start_distance": distance,
+            "target": "handle_door_midpoint",
+            "target_toward_door": GRASP_TARGET_TOWARD_DOOR,
             "direction": direction.tolist(),
             "orientation_fixed": True,
             "world_collision": False,
@@ -2650,11 +2728,13 @@ class H2DoorOpeningController:
         """Plan and validate one G1-style collision-aware Cartesian approach.
 
         MotionGen owns both reachability and trajectory generation. Its returned endpoint
-        is verified along the complete trajectory in MuJoCo, then the same trajectory is
-        used by the physical grasp probe and by the live episode.
+        is verified along the complete trajectory in MuJoCo. When enabled, the same
+        trajectory is then exercised by the scratch-simulation physical grasp probe; the
+        live episode always uses it.
 
-        Returns the endpoint chosen by MotionGen. A planning, geometry or physical-grasp
-        failure rejects the episode before the real closure and CasADi opening.
+        Returns the endpoint chosen by MotionGen. Planning and geometry failures always
+        reject the episode; a physical-grasp probe failure does so only when that optional
+        validation is enabled.
         """
         rejections: List[Dict[str, Any]] = []
         started = time.perf_counter()
@@ -2681,6 +2761,25 @@ class H2DoorOpeningController:
             }
             raise RuntimeError(f"MotionGen approach failed MuJoCo validation: {reason}")
 
+        score, terms = self._score_candidate(chain)
+        self._approach_plan = trajectory
+        self.metrics["motion_gen"] = motion_report
+        if not self.task.physical_probe:
+            self.pregrasp_report = {
+                "candidates": 1, "screened": 1, "probed": 0, "viable": 1,
+                "probe_enabled": False, "probe_skipped": True,
+                "planning_seconds": planning_seconds, "probe_seconds": 0.0,
+                "validation_bypassed": False, "rejections": rejections,
+                "score": score, "terms": terms, "screen": screen,
+                "motion_gen": motion_report,
+                "probe": {
+                    "enabled": False,
+                    "skipped": True,
+                    "reason": "disabled_by_configuration",
+                },
+            }
+            return chain
+
         started = time.perf_counter()
         probe = self.probe_candidate(
             chain, horizon=PROBE_HORIZON, approach_plan=trajectory
@@ -2690,14 +2789,12 @@ class H2DoorOpeningController:
         if not viable:
             rejections.append({"stage": "probe", "reason": "; ".join(reasons)})
 
-        score, terms = self._score_candidate(chain)
         opening_force = self.expected_opening_force()
         cost = grasp_cost(probe, score, opening_force)
-        self._approach_plan = trajectory
-        self.metrics["motion_gen"] = motion_report
         self.pregrasp_report = {
             "candidates": 1, "screened": 1, "probed": 1,
             "viable": int(viable), "planning_seconds": planning_seconds,
+            "probe_enabled": True, "probe_skipped": False,
             "validation_bypassed": bool(DEBUG_FORCE_COMPLETE_EPISODE and not viable),
             "probe_seconds": probe_seconds, "probe_horizon": PROBE_HORIZON,
             "rejections": rejections,
@@ -2745,6 +2842,11 @@ class H2DoorOpeningController:
         elif phase is DoorPhase.RELEASE:
             # Release is performed in place. Retreat receives its own clock only after the
             # fingers are fully straight, so the former hook cannot tow the door back.
+            # Keep the complete grasp chain compliant while contact can still transmit a
+            # kick to the door. The open targets straighten the fingers, while their 50%
+            # gains let them yield instead of hooking or dragging the handle/panel.
+            self._apply_stiffness(OPENING_STIFFNESS_SCALE, OPENING_CHAIN)
+            self._apply_stiffness(OPENING_STIFFNESS_SCALE, RIGHT_HAND_ACTION_JOINTS)
             self._release_started_time = float(self.data.time)
             self.retreat_started_time = None
             self._release_chain_start = np.asarray([
@@ -2757,8 +2859,11 @@ class H2DoorOpeningController:
                 float(self.data.joint("head_yaw_joint").qpos[0]),
             ])
         elif phase is DoorPhase.RETREAT:
+            self._apply_stiffness(OPENING_STIFFNESS_SCALE, RIGHT_HAND_ACTION_JOINTS)
             self.retreat_started_time = float(self.data.time)
         elif phase is DoorPhase.RETURN_HOME:
+            # Retreat has cleared the machine; _cleanup_substep retains the generic smooth
+            # stiffness transition (currently constant at the task-wide 50% scale).
             self.home_started_time = float(self.data.time)
             self._home_head_start = np.asarray([
                 float(self.data.joint("head_pitch_joint").qpos[0]),
@@ -2971,11 +3076,30 @@ class H2DoorOpeningController:
             self.door_open_success = True
             self.door_position_at_success = self.door_position
 
-        # The door is passive. Before the opening it is pinned shut so the approaching and
-        # closing hand cannot nudge it; afterwards nothing writes it and it moves only
-        # because the grasp drags it.
+        # Engage the open latch after the complete opening trajectory and hold, including
+        # visual-debug rollouts that reached cleanup without passing the task threshold.
+        # It captures the position physically achieved (bounded by the joint range) rather
+        # than teleporting a short door to the nominal goal. Release contacts can therefore
+        # no longer drive the passive leaf backwards.
+        if (
+            self.phase is DoorPhase.DOOR_OPEN_SUCCESS
+            and self._door_latched_position is None
+        ):
+            upper = self._closed_door_position + self._door_open_limit
+            self._door_latched_position = float(np.clip(
+                self.data.qpos[self._door_qpos_address],
+                self._closed_door_position,
+                upper,
+            ))
+
+        # Before opening the door is pinned shut. After a successful full trajectory it is
+        # held by the open latch during release and cleanup. Between those events it is
+        # passive and moves only because the grasp drags it.
         if not self._opening_started:
             self.data.qpos[self._door_qpos_address] = self._closed_door_position
+            self.data.qvel[self._door_dof_address] = 0.0
+        elif self._door_latched_position is not None:
+            self.data.qpos[self._door_qpos_address] = self._door_latched_position
             self.data.qvel[self._door_dof_address] = 0.0
 
         # The position actuators provide compliant impedance around the commanded pose.
@@ -3088,6 +3212,12 @@ class H2DoorOpeningController:
             "unexpected_cleanup_contacts": sorted(set(self._cleanup_contacts)),
             "door_position_at_success": self.door_position_at_success,
             "door_position_peak": self.door_position_peak,
+            "door_latched_open": self._door_latched_position is not None,
+            "door_latched_position": (
+                None
+                if self._door_latched_position is None
+                else self._door_latched_position - self._closed_door_position
+            ),
             "door_position_after_release": self.door_position_after_release,
             "final_door_position": self.door_position,
             "cleanup_success": self.cleanup_success,
@@ -3157,6 +3287,16 @@ class H2DoorOpeningController:
             return 0.0
         return min((now - self._release_started_time) / self.config.release_duration, 1.0)
 
+    def _release_hand_position_error(self) -> float:
+        """Largest master-joint distance from the fully released approach hand."""
+        return max(
+            abs(
+                float(self.data.joint(f"right_{suffix}").qpos[0])
+                - APPROACH_HAND[suffix]
+            )
+            for suffix in APPROACH_HAND
+        )
+
     def _retreat_command_time(self, now: float) -> float:
         """Retreat plan time with zero velocity at both physical endpoints."""
         assert self.retreat_started_time is not None and self.retreat_plan is not None
@@ -3188,6 +3328,16 @@ class H2DoorOpeningController:
             self._command_head_pose(self._cleanup_head_hold)
         else:
             assert self.home_started_time is not None and self.home_target is not None
+            stiffness_blend = min(
+                (now - self.home_started_time)
+                / max(self.config.home_stiffness_ramp_duration, 1e-9),
+                1.0,
+            )
+            stiffness_scale = (
+                (1.0 - stiffness_blend) * OPENING_STIFFNESS_SCALE
+                + stiffness_blend * PREGRASP_STIFFNESS_SCALE
+            )
+            self._apply_stiffness(stiffness_scale)
             blend = min((now - self.home_started_time) / self.config.home_duration, 1.0)
             self._command_chain((1.0 - blend) * self._home_start + blend * self.home_target)
             self._command_right_hand({
@@ -3207,16 +3357,29 @@ class H2DoorOpeningController:
         elapsed = self._elapsed()
 
         if self.phase is DoorPhase.RELEASE:
-            # Contact count is diagnostic only. Once the hand-opening ramp is complete,
-            # retreat starts even if a fingertip is still grazing the handle or panel.
-            if self._release_progress(now) >= 1.0:
+            # Contact count is diagnostic only. A compliant hand is instead gated on its
+            # measured master-joint positions, with a finite timeout so physical blocking
+            # can never hang cleanup indefinitely.
+            hand_error = self._release_hand_position_error()
+            command_complete = self._release_progress(now) >= 1.0
+            timed_out = elapsed >= self.config.release_timeout
+            if command_complete and (
+                hand_error <= self.config.release_hand_position_tolerance or timed_out
+            ):
                 self.door_position_after_release = self.door_position
                 self.metrics["release"] = {
                     "duration": elapsed,
+                    "hand_position_error": hand_error,
+                    "hand_position_tolerance": self.config.release_hand_position_tolerance,
+                    "timed_out": timed_out,
                     "contacts_at_end": detail["contacts"],
                     "digits_at_end": len(detail["digits"]),
                     "door_after_release": self.door_position_after_release,
-                    "transition": "time_based_contacts_are_diagnostic_only",
+                    "transition": (
+                        "timeout_contacts_are_diagnostic_only"
+                        if timed_out
+                        else "measured_hand_open_contacts_are_diagnostic_only"
+                    ),
                 }
                 self._enter(DoorPhase.RETREAT)
 

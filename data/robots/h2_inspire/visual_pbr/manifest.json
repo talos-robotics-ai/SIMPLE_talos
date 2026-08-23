@@ -1,0 +1,2347 @@
+{
+ "source_blend": "h2_assets/H2_inspire_pbr.blend",
+ "authoring_manifest": "h2_assets/H2_inspire_pbr_manifest.json",
+ "frame": "each GLB is expressed in its MuJoCo body's local frame at q=0",
+ "root_note": "'pelvis' has no MuJoCo body: attaching a fixed-base robot merges its root into 'world', so the runtime anchors that GLB to the robot's base placement instead",
+ "bodies": [
+  {
+   "mujoco_body": "head_pitch_link",
+   "authoring_link": "head_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/head_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "head_pitch_link"
+   ],
+   "source_meshes": [
+    "head_pitch_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 396,
+   "polygons": 788,
+   "world_pos_at_q0": [
+    -0.0001147,
+    -0.0189,
+    0.544836998
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 46684
+  },
+  {
+   "mujoco_body": "head_yaw_link",
+   "authoring_link": "head_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/head_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "head_yaw_link"
+   ],
+   "source_meshes": [
+    "head_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 14822,
+   "polygons": 29624,
+   "world_pos_at_q0": [
+    -0.0001147,
+    0.0,
+    0.678336978
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 2351984
+  },
+  {
+   "mujoco_body": "left_ankle_pitch_link",
+   "authoring_link": "left_ankle_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_ankle_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_ankle_pitch_link"
+   ],
+   "source_meshes": [
+    "left_ankle_pitch_link"
+   ],
+   "materials": [
+    "H2_666666"
+   ],
+   "primitives": 1,
+   "vertices": 3189,
+   "polygons": 6381,
+   "world_pos_at_q0": [
+    0.021482002,
+    0.078619525,
+    -0.984521568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 463840
+  },
+  {
+   "mujoco_body": "left_ankle_roll_link",
+   "authoring_link": "left_ankle_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_ankle_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_ankle_roll_link"
+   ],
+   "source_meshes": [
+    "left_ankle_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 123,
+   "polygons": 246,
+   "world_pos_at_q0": [
+    0.035998002,
+    0.11591953,
+    -0.984521568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 17396
+  },
+  {
+   "mujoco_body": "left_elbow_link",
+   "authoring_link": "left_elbow_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_elbow_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_elbow_link"
+   ],
+   "source_meshes": [
+    "left_elbow_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 4736,
+   "polygons": 9452,
+   "world_pos_at_q0": [
+    0.0139723,
+    0.204165623,
+    0.228494763
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 667956
+  },
+  {
+   "mujoco_body": "left_hip_pitch_link",
+   "authoring_link": "left_hip_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_hip_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_hip_pitch_link"
+   ],
+   "source_meshes": [
+    "left_hip_pitch_link"
+   ],
+   "materials": [
+    "H2_666666"
+   ],
+   "primitives": 1,
+   "vertices": 12656,
+   "polygons": 25380,
+   "world_pos_at_q0": [
+    0.0,
+    0.08038,
+    -0.046406999
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.965925574,
+    -0.258819908,
+    0.0,
+    0.0
+   ],
+   "bytes": 1669088
+  },
+  {
+   "mujoco_body": "left_hip_roll_link",
+   "authoring_link": "left_hip_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_hip_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_hip_roll_link"
+   ],
+   "source_meshes": [
+    "left_hip_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2043,
+   "polygons": 4086,
+   "world_pos_at_q0": [
+    0.041774001,
+    0.125872523,
+    -0.094611563
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 296140
+  },
+  {
+   "mujoco_body": "left_hip_yaw_link",
+   "authoring_link": "left_hip_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_hip_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_hip_yaw_link"
+   ],
+   "source_meshes": [
+    "left_hip_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 3021,
+   "polygons": 5994,
+   "world_pos_at_q0": [
+    0.013587002,
+    0.116372526,
+    -0.168311566
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 442104
+  },
+  {
+   "mujoco_body": "left_index_1",
+   "authoring_link": "left_index_1",
+   "glb": "robots/h2_inspire/visual_pbr/left_index_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_index_1",
+    "left_index_1__left_index_force_sensor_1"
+   ],
+   "source_meshes": [
+    "left_index_1",
+    "left_index_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11292,
+   "polygons": 22596,
+   "world_pos_at_q0": [
+    0.450339288,
+    0.18220295,
+    0.253231108
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.012338403,
+    0.706999183,
+    0.706999183,
+    0.012335801
+   ],
+   "bytes": 1607268
+  },
+  {
+   "mujoco_body": "left_index_2",
+   "authoring_link": "left_index_2",
+   "glb": "robots/h2_inspire/visual_pbr/left_index_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_index_2",
+    "left_index_2__left_index_force_sensor_2",
+    "left_index_2__left_index_force_sensor_3"
+   ],
+   "source_meshes": [
+    "left_index_2",
+    "left_index_force_sensor_2",
+    "left_index_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8290,
+   "polygons": 16566,
+   "world_pos_at_q0": [
+    0.482934624,
+    0.178777054,
+    0.253818721
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.012338403,
+    0.706999183,
+    0.706999183,
+    0.012335801
+   ],
+   "bytes": 1265264
+  },
+  {
+   "mujoco_body": "left_knee_link",
+   "authoring_link": "left_knee_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_knee_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_knee_link"
+   ],
+   "source_meshes": [
+    "left_knee_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 6984,
+   "polygons": 13961,
+   "world_pos_at_q0": [
+    0.003279001,
+    0.138921529,
+    -0.487901568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 1025532
+  },
+  {
+   "mujoco_body": "left_little_1",
+   "authoring_link": "left_little_1",
+   "glb": "robots/h2_inspire/visual_pbr/left_little_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_little_1",
+    "left_little_1__left_little_force_sensor_1"
+   ],
+   "source_meshes": [
+    "left_little_1",
+    "left_little_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11292,
+   "polygons": 22596,
+   "world_pos_at_q0": [
+    0.447589278,
+    0.18220295,
+    0.188636109
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.037000094,
+    -0.706138074,
+    -0.706138015,
+    0.037002705
+   ],
+   "bytes": 1606448
+  },
+  {
+   "mujoco_body": "left_little_2",
+   "authoring_link": "left_little_2",
+   "glb": "robots/h2_inspire/visual_pbr/left_little_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_little_2",
+    "left_little_2__left_little_force_sensor_2",
+    "left_little_2__left_little_force_sensor_3"
+   ],
+   "source_meshes": [
+    "left_little_2",
+    "left_little_force_sensor_2",
+    "left_little_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8606,
+   "polygons": 17216,
+   "world_pos_at_q0": [
+    0.479949296,
+    0.178777039,
+    0.184682444
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.037000094,
+    -0.706138074,
+    -0.706138015,
+    0.037002705
+   ],
+   "bytes": 1307420
+  },
+  {
+   "mujoco_body": "left_middle_1",
+   "authoring_link": "left_middle_1",
+   "glb": "robots/h2_inspire/visual_pbr/left_middle_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_middle_1",
+    "left_middle_1__left_middle_force_sensor_1"
+   ],
+   "source_meshes": [
+    "left_middle_1",
+    "left_middle_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11292,
+   "polygons": 22596,
+   "world_pos_at_q0": [
+    0.450939298,
+    0.18220295,
+    0.231652111
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.0,
+    -0.707106769,
+    -0.707106769,
+    2.597e-06
+   ],
+   "bytes": 1606600
+  },
+  {
+   "mujoco_body": "left_middle_2",
+   "authoring_link": "left_middle_2",
+   "glb": "robots/h2_inspire/visual_pbr/left_middle_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_middle_2",
+    "left_middle_2__left_middle_force_sensor_2",
+    "left_middle_2__left_middle_force_sensor_3"
+   ],
+   "source_meshes": [
+    "left_middle_2",
+    "left_middle_force_sensor_2",
+    "left_middle_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 7695,
+   "polygons": 15394,
+   "world_pos_at_q0": [
+    0.48353529,
+    0.178777039,
+    0.231102005
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.0,
+    -0.707106769,
+    -0.707106769,
+    2.597e-06
+   ],
+   "bytes": 1174740
+  },
+  {
+   "mujoco_body": "left_ring_1",
+   "authoring_link": "left_ring_1",
+   "glb": "robots/h2_inspire/visual_pbr/left_ring_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_ring_1",
+    "left_ring_1__left_ring_force_sensor_1"
+   ],
+   "source_meshes": [
+    "left_ring_1",
+    "left_ring_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11292,
+   "polygons": 22596,
+   "world_pos_at_q0": [
+    0.450769305,
+    0.18220295,
+    0.210021898
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.018524103,
+    -0.706864059,
+    -0.706864119,
+    0.018526705
+   ],
+   "bytes": 1606828
+  },
+  {
+   "mujoco_body": "left_ring_2",
+   "authoring_link": "left_ring_2",
+   "glb": "robots/h2_inspire/visual_pbr/left_ring_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_ring_2",
+    "left_ring_2__left_ring_force_sensor_2",
+    "left_ring_2__left_ring_force_sensor_3"
+   ],
+   "source_meshes": [
+    "left_ring_2",
+    "left_ring_force_sensor_2",
+    "left_ring_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8290,
+   "polygons": 16566,
+   "world_pos_at_q0": [
+    0.483291745,
+    0.178777039,
+    0.207765296
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.018524103,
+    -0.706864059,
+    -0.706864119,
+    0.018526705
+   ],
+   "bytes": 1265392
+  },
+  {
+   "mujoco_body": "left_shoulder_pitch_link",
+   "authoring_link": "left_shoulder_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_shoulder_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_shoulder_pitch_link"
+   ],
+   "source_meshes": [
+    "left_shoulder_pitch_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2716,
+   "polygons": 5428,
+   "world_pos_at_q0": [
+    0.0030848,
+    0.109999999,
+    0.483116984
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.990959108,
+    0.13416405,
+    0.0,
+    0.0
+   ],
+   "bytes": 380956
+  },
+  {
+   "mujoco_body": "left_shoulder_roll_link",
+   "authoring_link": "left_shoulder_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_shoulder_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_shoulder_roll_link"
+   ],
+   "source_meshes": [
+    "left_shoulder_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 3071,
+   "polygons": 6142,
+   "world_pos_at_q0": [
+    -0.0001226,
+    0.17838043,
+    0.460624754
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 447856
+  },
+  {
+   "mujoco_body": "left_shoulder_yaw_link",
+   "authoring_link": "left_shoulder_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_shoulder_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_shoulder_yaw_link"
+   ],
+   "source_meshes": [
+    "left_shoulder_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2868,
+   "polygons": 5728,
+   "world_pos_at_q0": [
+    -0.0026827,
+    0.182055622,
+    0.356414765
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 421852
+  },
+  {
+   "mujoco_body": "left_thumb_1",
+   "authoring_link": "left_thumb_1",
+   "glb": "robots/h2_inspire/visual_pbr/left_thumb_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_thumb_1"
+   ],
+   "source_meshes": [
+    "left_thumb_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber"
+   ],
+   "primitives": 1,
+   "vertices": 315,
+   "polygons": 642,
+   "world_pos_at_q0": [
+    0.362839282,
+    0.161757618,
+    0.241452098
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.0,
+    0.707106769,
+    -0.0,
+    0.707106769
+   ],
+   "bytes": 28396
+  },
+  {
+   "mujoco_body": "left_thumb_2",
+   "authoring_link": "left_thumb_2",
+   "glb": "robots/h2_inspire/visual_pbr/left_thumb_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_thumb_2",
+    "left_thumb_2__left_thumb_force_sensor_1"
+   ],
+   "source_meshes": [
+    "left_thumb_2",
+    "left_thumb_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 9350,
+   "polygons": 18718,
+   "world_pos_at_q0": [
+    0.36803928,
+    0.150525615,
+    0.248795196
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.430459976,
+    0.560984969,
+    0.560983241,
+    -0.43046245
+   ],
+   "bytes": 1424600
+  },
+  {
+   "mujoco_body": "left_thumb_3",
+   "authoring_link": "left_thumb_3",
+   "glb": "robots/h2_inspire/visual_pbr/left_thumb_3.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_thumb_3",
+    "left_thumb_3__left_thumb_force_sensor_2"
+   ],
+   "source_meshes": [
+    "left_thumb_3",
+    "left_thumb_force_sensor_2"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 5508,
+   "polygons": 11036,
+   "world_pos_at_q0": [
+    0.3891083,
+    0.143652782,
+    0.279464394
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.430459976,
+    0.560984969,
+    0.560983241,
+    -0.43046245
+   ],
+   "bytes": 817144
+  },
+  {
+   "mujoco_body": "left_thumb_4",
+   "authoring_link": "left_thumb_4",
+   "glb": "robots/h2_inspire/visual_pbr/left_thumb_4.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_thumb_4",
+    "left_thumb_4__left_thumb_force_sensor_3",
+    "left_thumb_4__left_thumb_force_sensor_4"
+   ],
+   "source_meshes": [
+    "left_thumb_4",
+    "left_thumb_force_sensor_3",
+    "left_thumb_force_sensor_4"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 9060,
+   "polygons": 18129,
+   "world_pos_at_q0": [
+    0.401924312,
+    0.138273731,
+    0.300698727
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.430459976,
+    0.560984969,
+    0.560983241,
+    -0.43046245
+   ],
+   "bytes": 1382380
+  },
+  {
+   "mujoco_body": "left_wrist_pitch_link",
+   "authoring_link": "left_wrist_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_wrist_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_wrist_pitch_link"
+   ],
+   "source_meshes": [
+    "left_wrist_pitch_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 352,
+   "polygons": 699,
+   "world_pos_at_q0": [
+    0.183156297,
+    0.213812619,
+    0.215176806
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 42368
+  },
+  {
+   "mujoco_body": "left_wrist_roll_link",
+   "authoring_link": "left_wrist_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_wrist_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_wrist_roll_link"
+   ],
+   "source_meshes": [
+    "left_wrist_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2",
+    "Inspire_Black_Rubber"
+   ],
+   "primitives": 1,
+   "vertices": 2070,
+   "polygons": 4132,
+   "world_pos_at_q0": [
+    0.145162299,
+    0.182668626,
+    0.214725763
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 307296
+  },
+  {
+   "mujoco_body": "left_wrist_yaw_link",
+   "authoring_link": "left_wrist_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/left_wrist_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "left_wrist_yaw_link",
+    "left_wrist_yaw_link__left_base_link",
+    "left_wrist_yaw_link__left_palm_force_sensor"
+   ],
+   "source_meshes": [
+    "left_wrist_yaw_link",
+    "left_base_link",
+    "left_palm_force_sensor"
+   ],
+   "materials": [
+    "H2_666666",
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 49784,
+   "polygons": 99735,
+   "world_pos_at_q0": [
+    0.25243929,
+    0.182767615,
+    0.214552104
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 7564072
+  },
+  {
+   "mujoco_body": "world",
+   "authoring_link": "pelvis",
+   "glb": "robots/h2_inspire/visual_pbr/pelvis.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "pelvis"
+   ],
+   "source_meshes": [
+    "pelvis"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 6907,
+   "polygons": 13798,
+   "world_pos_at_q0": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 997248
+  },
+  {
+   "mujoco_body": "right_ankle_pitch_link",
+   "authoring_link": "right_ankle_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_ankle_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_ankle_pitch_link"
+   ],
+   "source_meshes": [
+    "right_ankle_pitch_link"
+   ],
+   "materials": [
+    "H2_666666"
+   ],
+   "primitives": 1,
+   "vertices": 3175,
+   "polygons": 6353,
+   "world_pos_at_q0": [
+    0.021482002,
+    -0.078619525,
+    -0.984521568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 463988
+  },
+  {
+   "mujoco_body": "right_ankle_roll_link",
+   "authoring_link": "right_ankle_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_ankle_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_ankle_roll_link"
+   ],
+   "source_meshes": [
+    "right_ankle_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 123,
+   "polygons": 246,
+   "world_pos_at_q0": [
+    0.035998002,
+    -0.11591953,
+    -0.984521568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 17400
+  },
+  {
+   "mujoco_body": "right_elbow_link",
+   "authoring_link": "right_elbow_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_elbow_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_elbow_link"
+   ],
+   "source_meshes": [
+    "right_elbow_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 4787,
+   "polygons": 9551,
+   "world_pos_at_q0": [
+    0.0139723,
+    -0.204165623,
+    0.228494763
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 683000
+  },
+  {
+   "mujoco_body": "right_hip_pitch_link",
+   "authoring_link": "right_hip_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_hip_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_hip_pitch_link"
+   ],
+   "source_meshes": [
+    "right_hip_pitch_link"
+   ],
+   "materials": [
+    "H2_666666"
+   ],
+   "primitives": 1,
+   "vertices": 12755,
+   "polygons": 25577,
+   "world_pos_at_q0": [
+    0.0,
+    -0.08038,
+    -0.046406999
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.965925574,
+    0.258819908,
+    0.0,
+    0.0
+   ],
+   "bytes": 1685972
+  },
+  {
+   "mujoco_body": "right_hip_roll_link",
+   "authoring_link": "right_hip_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_hip_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_hip_roll_link"
+   ],
+   "source_meshes": [
+    "right_hip_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2038,
+   "polygons": 4074,
+   "world_pos_at_q0": [
+    0.041774001,
+    -0.125872523,
+    -0.094611563
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 299840
+  },
+  {
+   "mujoco_body": "right_hip_yaw_link",
+   "authoring_link": "right_hip_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_hip_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_hip_yaw_link"
+   ],
+   "source_meshes": [
+    "right_hip_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2986,
+   "polygons": 5924,
+   "world_pos_at_q0": [
+    0.013587002,
+    -0.116372526,
+    -0.168311566
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 436888
+  },
+  {
+   "mujoco_body": "right_index_1",
+   "authoring_link": "right_index_1",
+   "glb": "robots/h2_inspire/visual_pbr/right_index_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_index_1",
+    "right_index_1__right_index_force_sensor_1"
+   ],
+   "source_meshes": [
+    "right_index_1",
+    "right_index_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11311,
+   "polygons": 22634,
+   "world_pos_at_q0": [
+    0.450339288,
+    -0.18220295,
+    0.253231108
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706999123,
+    0.012338404,
+    -0.012341002,
+    -0.706999183
+   ],
+   "bytes": 1607812
+  },
+  {
+   "mujoco_body": "right_index_2",
+   "authoring_link": "right_index_2",
+   "glb": "robots/h2_inspire/visual_pbr/right_index_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_index_2",
+    "right_index_2__right_index_force_sensor_2",
+    "right_index_2__right_index_force_sensor_3"
+   ],
+   "source_meshes": [
+    "right_index_2",
+    "right_index_force_sensor_2",
+    "right_index_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8304,
+   "polygons": 16610,
+   "world_pos_at_q0": [
+    0.482934624,
+    -0.178777054,
+    0.253818929
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706999123,
+    0.012338404,
+    -0.012341002,
+    -0.706999183
+   ],
+   "bytes": 1269616
+  },
+  {
+   "mujoco_body": "right_knee_link",
+   "authoring_link": "right_knee_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_knee_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_knee_link"
+   ],
+   "source_meshes": [
+    "right_knee_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 7011,
+   "polygons": 14015,
+   "world_pos_at_q0": [
+    0.003279001,
+    -0.138921529,
+    -0.487901568
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 1030684
+  },
+  {
+   "mujoco_body": "right_little_1",
+   "authoring_link": "right_little_1",
+   "glb": "robots/h2_inspire/visual_pbr/right_little_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_little_1",
+    "right_little_1__right_little_force_sensor_1"
+   ],
+   "source_meshes": [
+    "right_little_1",
+    "right_little_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11311,
+   "polygons": 22634,
+   "world_pos_at_q0": [
+    0.447589278,
+    -0.18220295,
+    0.188636109
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706138134,
+    -0.037000109,
+    0.036997505,
+    -0.706138194
+   ],
+   "bytes": 1607148
+  },
+  {
+   "mujoco_body": "right_little_2",
+   "authoring_link": "right_little_2",
+   "glb": "robots/h2_inspire/visual_pbr/right_little_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_little_2",
+    "right_little_2__right_little_force_sensor_2",
+    "right_little_2__right_little_force_sensor_3"
+   ],
+   "source_meshes": [
+    "right_little_2",
+    "right_little_force_sensor_2",
+    "right_little_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8588,
+   "polygons": 17180,
+   "world_pos_at_q0": [
+    0.479949325,
+    -0.178777069,
+    0.184682667
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706138134,
+    -0.037000109,
+    0.036997505,
+    -0.706138194
+   ],
+   "bytes": 1304292
+  },
+  {
+   "mujoco_body": "right_middle_1",
+   "authoring_link": "right_middle_1",
+   "glb": "robots/h2_inspire/visual_pbr/right_middle_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_middle_1",
+    "right_middle_1__right_middle_force_sensor_1"
+   ],
+   "source_meshes": [
+    "right_middle_1",
+    "right_middle_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11311,
+   "polygons": 22634,
+   "world_pos_at_q0": [
+    0.450939298,
+    -0.18220295,
+    0.231652111
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.707106709,
+    0.0,
+    -2.597e-06,
+    -0.707106829
+   ],
+   "bytes": 1607892
+  },
+  {
+   "mujoco_body": "right_middle_2",
+   "authoring_link": "right_middle_2",
+   "glb": "robots/h2_inspire/visual_pbr/right_middle_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_middle_2",
+    "right_middle_2__right_middle_force_sensor_2",
+    "right_middle_2__right_middle_force_sensor_3"
+   ],
+   "source_meshes": [
+    "right_middle_2",
+    "right_middle_force_sensor_2",
+    "right_middle_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 7703,
+   "polygons": 15410,
+   "world_pos_at_q0": [
+    0.48353529,
+    -0.178777054,
+    0.231102213
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.707106709,
+    0.0,
+    -2.597e-06,
+    -0.707106829
+   ],
+   "bytes": 1176000
+  },
+  {
+   "mujoco_body": "right_ring_1",
+   "authoring_link": "right_ring_1",
+   "glb": "robots/h2_inspire/visual_pbr/right_ring_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_ring_1",
+    "right_ring_1__right_ring_force_sensor_1"
+   ],
+   "source_meshes": [
+    "right_ring_1",
+    "right_ring_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 11311,
+   "polygons": 22634,
+   "world_pos_at_q0": [
+    0.450769305,
+    -0.18220295,
+    0.210021898
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706864119,
+    -0.018524103,
+    0.018521503,
+    -0.706864178
+   ],
+   "bytes": 1609152
+  },
+  {
+   "mujoco_body": "right_ring_2",
+   "authoring_link": "right_ring_2",
+   "glb": "robots/h2_inspire/visual_pbr/right_ring_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_ring_2",
+    "right_ring_2__right_ring_force_sensor_2",
+    "right_ring_2__right_ring_force_sensor_3"
+   ],
+   "source_meshes": [
+    "right_ring_2",
+    "right_ring_force_sensor_2",
+    "right_ring_force_sensor_3"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 8304,
+   "polygons": 16610,
+   "world_pos_at_q0": [
+    0.483291775,
+    -0.178777054,
+    0.207765505
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.706864119,
+    -0.018524103,
+    0.018521503,
+    -0.706864178
+   ],
+   "bytes": 1269268
+  },
+  {
+   "mujoco_body": "right_shoulder_pitch_link",
+   "authoring_link": "right_shoulder_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_shoulder_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_shoulder_pitch_link"
+   ],
+   "source_meshes": [
+    "right_shoulder_pitch_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2718,
+   "polygons": 5432,
+   "world_pos_at_q0": [
+    0.0030848,
+    -0.109999999,
+    0.483116984
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.990959108,
+    -0.13416405,
+    0.0,
+    0.0
+   ],
+   "bytes": 378152
+  },
+  {
+   "mujoco_body": "right_shoulder_roll_link",
+   "authoring_link": "right_shoulder_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_shoulder_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_shoulder_roll_link"
+   ],
+   "source_meshes": [
+    "right_shoulder_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 3069,
+   "polygons": 6138,
+   "world_pos_at_q0": [
+    -0.0001226,
+    -0.17838043,
+    0.460624754
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 447880
+  },
+  {
+   "mujoco_body": "right_shoulder_yaw_link",
+   "authoring_link": "right_shoulder_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_shoulder_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_shoulder_yaw_link"
+   ],
+   "source_meshes": [
+    "right_shoulder_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2850,
+   "polygons": 5692,
+   "world_pos_at_q0": [
+    -0.0026827,
+    -0.182055622,
+    0.356414765
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 418228
+  },
+  {
+   "mujoco_body": "right_thumb_1",
+   "authoring_link": "right_thumb_1",
+   "glb": "robots/h2_inspire/visual_pbr/right_thumb_1.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_thumb_1"
+   ],
+   "source_meshes": [
+    "right_thumb_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber"
+   ],
+   "primitives": 1,
+   "vertices": 315,
+   "polygons": 642,
+   "world_pos_at_q0": [
+    0.362839282,
+    -0.161757618,
+    0.241452098
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.707106709,
+    0.0,
+    0.707106829,
+    0.0
+   ],
+   "bytes": 28448
+  },
+  {
+   "mujoco_body": "right_thumb_2",
+   "authoring_link": "right_thumb_2",
+   "glb": "robots/h2_inspire/visual_pbr/right_thumb_2.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_thumb_2",
+    "right_thumb_2__right_thumb_force_sensor_1"
+   ],
+   "source_meshes": [
+    "right_thumb_2",
+    "right_thumb_force_sensor_1"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 9387,
+   "polygons": 18792,
+   "world_pos_at_q0": [
+    0.36803928,
+    -0.152697712,
+    0.249377295
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.43046248,
+    -0.560983181,
+    -0.560984969,
+    -0.430459976
+   ],
+   "bytes": 1430688
+  },
+  {
+   "mujoco_body": "right_thumb_3",
+   "authoring_link": "right_thumb_3",
+   "glb": "robots/h2_inspire/visual_pbr/right_thumb_3.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_thumb_3",
+    "right_thumb_3__right_thumb_force_sensor_2"
+   ],
+   "source_meshes": [
+    "right_thumb_3",
+    "right_thumb_force_sensor_2"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 2,
+   "vertices": 5502,
+   "polygons": 11024,
+   "world_pos_at_q0": [
+    0.3891083,
+    -0.143652499,
+    0.279464424
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.43046248,
+    -0.560983181,
+    -0.560984969,
+    -0.430459976
+   ],
+   "bytes": 815928
+  },
+  {
+   "mujoco_body": "right_thumb_4",
+   "authoring_link": "right_thumb_4",
+   "glb": "robots/h2_inspire/visual_pbr/right_thumb_4.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_thumb_4",
+    "right_thumb_4__right_thumb_force_sensor_3",
+    "right_thumb_4__right_thumb_force_sensor_4"
+   ],
+   "source_meshes": [
+    "right_thumb_4",
+    "right_thumb_force_sensor_3",
+    "right_thumb_force_sensor_4"
+   ],
+   "materials": [
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 9057,
+   "polygons": 18123,
+   "world_pos_at_q0": [
+    0.401924312,
+    -0.138273448,
+    0.300698757
+   ],
+   "world_quat_wxyz_at_q0": [
+    0.43046248,
+    -0.560983181,
+    -0.560984969,
+    -0.430459976
+   ],
+   "bytes": 1382080
+  },
+  {
+   "mujoco_body": "right_wrist_pitch_link",
+   "authoring_link": "right_wrist_pitch_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_wrist_pitch_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_wrist_pitch_link"
+   ],
+   "source_meshes": [
+    "right_wrist_pitch_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 352,
+   "polygons": 700,
+   "world_pos_at_q0": [
+    0.183156297,
+    -0.213812619,
+    0.215176806
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 42444
+  },
+  {
+   "mujoco_body": "right_wrist_roll_link",
+   "authoring_link": "right_wrist_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_wrist_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_wrist_roll_link"
+   ],
+   "source_meshes": [
+    "right_wrist_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 2069,
+   "polygons": 4130,
+   "world_pos_at_q0": [
+    0.145162299,
+    -0.182668626,
+    0.214725763
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 307116
+  },
+  {
+   "mujoco_body": "right_wrist_yaw_link",
+   "authoring_link": "right_wrist_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/right_wrist_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "right_wrist_yaw_link",
+    "right_wrist_yaw_link__right_base_link",
+    "right_wrist_yaw_link__right_palm_force_sensor"
+   ],
+   "source_meshes": [
+    "right_wrist_yaw_link",
+    "right_base_link",
+    "right_palm_force_sensor"
+   ],
+   "materials": [
+    "H2_666666",
+    "Inspire_Black_Rubber",
+    "Inspire_White_Plastic"
+   ],
+   "primitives": 3,
+   "vertices": 62457,
+   "polygons": 124976,
+   "world_pos_at_q0": [
+    0.25243929,
+    -0.182767615,
+    0.214552104
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 9248528
+  },
+  {
+   "mujoco_body": "torso_link",
+   "authoring_link": "torso_link",
+   "glb": "robots/h2_inspire/visual_pbr/torso_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "torso_link"
+   ],
+   "source_meshes": [
+    "torso_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 4981,
+   "polygons": 10262,
+   "world_pos_at_q0": [
+    0.0,
+    0.0,
+    0.123036996
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 737240
+  },
+  {
+   "mujoco_body": "waist_roll_link",
+   "authoring_link": "waist_roll_link",
+   "glb": "robots/h2_inspire/visual_pbr/waist_roll_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "waist_roll_link"
+   ],
+   "source_meshes": [
+    "waist_roll_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 130,
+   "polygons": 260,
+   "world_pos_at_q0": [
+    0.0,
+    0.0,
+    0.123036996
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 17708
+  },
+  {
+   "mujoco_body": "waist_yaw_link",
+   "authoring_link": "waist_yaw_link",
+   "glb": "robots/h2_inspire/visual_pbr/waist_yaw_link.glb",
+   "local_pos": [
+    0.0,
+    0.0,
+    0.0
+   ],
+   "local_quat_wxyz": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "source_objects": [
+    "waist_yaw_link"
+   ],
+   "source_meshes": [
+    "waist_yaw_link"
+   ],
+   "materials": [
+    "H2_B2B2B2"
+   ],
+   "primitives": 1,
+   "vertices": 210,
+   "polygons": 412,
+   "world_pos_at_q0": [
+    0.0,
+    0.0,
+    0.090536997
+   ],
+   "world_quat_wxyz_at_q0": [
+    1.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "bytes": 21360
+  }
+ ]
+}

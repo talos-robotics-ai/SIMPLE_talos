@@ -405,6 +405,28 @@ def snapshot_from_mujoco(
     )
 
 
+#: Where an actor may declare render replacements, in the order they are consulted. An
+#: actor can *be* the declaring object -- which is how a placement-dependent override is
+#: expressed, since only the actor knows where it was placed -- or wrap one. ``asset``
+#: covers articulated and rigid objects, ``robot`` covers embodiments. The first carrier
+#: holding any overrides wins, so an actor-level declaration deliberately replaces the
+#: wrapped object's default set rather than adding to it.
+_OVERRIDE_CARRIERS = (None, "asset", "robot")
+
+
+def _visual_override_carrier(actor):
+    """The object this actor declares its visual overrides through, or ``None``.
+
+    A free function rather than a method: it depends on nothing but the actor, and the
+    collector it serves is exercised with a stand-in ``self``.
+    """
+    for attribute in _OVERRIDE_CARRIERS:
+        carrier = actor if attribute is None else getattr(actor, attribute, None)
+        if getattr(carrier, "visual_overrides", ()):
+            return carrier
+    return None
+
+
 def _pose_to_matrix(pos, quat) -> np.ndarray:
     import transforms3d as t3d
 
@@ -844,18 +866,18 @@ class GenesisSimulator(Simulator):
         return None
 
     def _visual_override_specs(self) -> "Dict[str, Any]":
-        """``{MuJoCo body: VisualOverride}`` declared by the layout's assets.
+        """``{MuJoCo body: VisualOverride}`` declared by the layout's actors.
 
-        Asset-agnostic on purpose: any actor whose asset exposes a ``visual_overrides``
-        attribute contributes, so a second articulated asset (or a rigid one) opts in by
-        declaring the metadata and changes nothing here. Two assets claiming the same
+        Embodiment-agnostic on purpose: anything exposing a ``visual_overrides`` attribute
+        contributes, so a second articulated asset, a rigid one or a robot opts in by
+        declaring the metadata and changes nothing here. Two declarations claiming the same
         MuJoCo body is a scene-authoring error, not something to silently resolve.
         """
         specs: Dict[str, Any] = {}
         owners: Dict[str, str] = {}
         for actor_name, actor in self.task.layout.actors.items():
-            asset = getattr(actor, "asset", None)
-            for override in getattr(asset, "visual_overrides", ()) or ():
+            carrier = _visual_override_carrier(actor)
+            for override in getattr(carrier, "visual_overrides", ()) or ():
                 if override.body in specs:
                     raise ValueError(
                         f"[genesis] MuJoCo body '{override.body}' is claimed by visual "
@@ -878,9 +900,9 @@ class GenesisSimulator(Simulator):
                 f"'{spec.path}', which does not exist under the data directory ({exc})"
             ) from None
 
-    def _asset_declares_visual_overrides(self, actor) -> bool:
-        """Whether this actor's asset renders through overrides instead of its own MJCF."""
-        return bool(getattr(getattr(actor, "asset", None), "visual_overrides", ()) or ())
+    def _actor_declares_visual_overrides(self, actor) -> bool:
+        """Whether this actor renders through overrides instead of its own MJCF geoms."""
+        return _visual_override_carrier(actor) is not None
 
     def _structural_signature(self) -> tuple:
         """Everything that cannot be changed after ``Scene.build()``."""
@@ -988,10 +1010,21 @@ class GenesisSimulator(Simulator):
 
         # 2. robot -- the MJCF SIMPLE already feeds to MuJoCo, so link/joint names match
         robot_mjcf = resolve_data_path(self.task.robot.mjcf_path, auto_download=True)
+        # A robot that declares visual overrides renders through them *instead of* its MJCF
+        # geoms, never both -- the same rule the articulated asset follows below, and for
+        # the same reason: two copies of the same limb would z-fight. The entity is still
+        # built, with `visualization=False`, so its links and joints stay available to the
+        # state bridge and to `compare_link_transforms`, and it contributes zero visual
+        # geoms.
+        robot_actor = layout.actors.get("robot")
+        robot_renders_own_mjcf = not (
+            robot_actor is not None and self._actor_declares_visual_overrides(robot_actor)
+        )
         self.robot = self.scene.add_entity(
             gs.morphs.MJCF(
                 file=str(robot_mjcf),
                 collision=False,  # renderer-only: skip collision meshes / convex decomposition
+                visualization=robot_renders_own_mjcf,
                 requires_jac_and_IK=False,
             ),
             material=kinematic,
@@ -1033,7 +1066,7 @@ class GenesisSimulator(Simulator):
             # The entity is still built, with `visualization=False`: it keeps its links and
             # joints, so the state bridge, `get_states()` and `compare_link_transforms()`
             # are unchanged, and contributes zero visual geoms.
-            renders_own_mjcf = not self._asset_declares_visual_overrides(articulated_actor)
+            renders_own_mjcf = not self._actor_declares_visual_overrides(articulated_actor)
             self.articulated = self.scene.add_entity(
                 gs.morphs.MJCF(
                     file=str(articulated_mjcf),

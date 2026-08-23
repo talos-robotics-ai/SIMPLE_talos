@@ -36,6 +36,13 @@ def main(
     ignore_target_collision: Annotated[bool, typer.Option()] = False,
     debug: Annotated[bool, typer.Option()] = False,
     easy_motion_gen: Annotated[bool, typer.Option()] = False,
+    physical_probe: Annotated[bool, typer.Option(
+        help="Run the task's scratch-simulation physical grasp probe before the live "
+             "episode. Use --no-physical-probe to skip it."
+    )] = True,
+    debug_camera: Annotated[bool, typer.Option(
+        help="Enable the task's additional external debug camera. Disabled by default."
+    )] = False,
     seed: Annotated[int, typer.Option(help="Base episode seed; attempt k uses seed + k")] = 0,
     max_attempts: Annotated[int, typer.Option(help="Finite retry budget; 0 means 5x num_episodes")] = 0,
 ):
@@ -49,6 +56,8 @@ def main(
         webrtc=webrtc,
         render_hz=render_hz,
         dr_level=dr_level,
+        physical_probe=physical_probe,
+        enable_debug_camera=debug_camera,
     )
     # gym.make intercepts `max_episode_steps` itself and wraps the env in a TimeLimit, so
     # passing a generic default here silently truncates any task whose nominal episode is

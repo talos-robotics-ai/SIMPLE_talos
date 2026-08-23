@@ -1,0 +1,3498 @@
+[
+ {
+  "link": "pelvis",
+  "mesh": "pelvis",
+  "source_mesh": "data/robots/h2_inspire/meshes/pelvis.stl",
+  "blender_object": "pelvis",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 6907,
+  "polygons": 13798
+ },
+ {
+  "link": "left_hip_pitch_link",
+  "mesh": "left_hip_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_hip_pitch_link.stl",
+  "blender_object": "left_hip_pitch_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   0.08038,
+   -0.046406999
+  ],
+  "world_quat_wxyz": [
+   0.965925574,
+   -0.258819908,
+   0.0,
+   0.0
+  ],
+  "vertices": 12656,
+  "polygons": 25380
+ },
+ {
+  "link": "left_hip_roll_link",
+  "mesh": "left_hip_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_hip_roll_link.stl",
+  "blender_object": "left_hip_roll_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.041774001,
+   0.125872523,
+   -0.094611563
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2043,
+  "polygons": 4086
+ },
+ {
+  "link": "left_hip_yaw_link",
+  "mesh": "left_hip_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_hip_yaw_link.stl",
+  "blender_object": "left_hip_yaw_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.013587002,
+   0.116372526,
+   -0.168311566
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 3021,
+  "polygons": 5994
+ },
+ {
+  "link": "left_knee_link",
+  "mesh": "left_knee_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_knee_link.stl",
+  "blender_object": "left_knee_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.003279001,
+   0.138921529,
+   -0.487901568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 6984,
+  "polygons": 13961
+ },
+ {
+  "link": "left_ankle_roll_link",
+  "mesh": "left_ankle_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_ankle_roll_link.stl",
+  "blender_object": "left_ankle_roll_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.035998002,
+   0.11591953,
+   -0.984521568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 123,
+  "polygons": 246
+ },
+ {
+  "link": "left_ankle_pitch_link",
+  "mesh": "left_ankle_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_ankle_pitch_link.stl",
+  "blender_object": "left_ankle_pitch_link",
+  "collection": "LEFT_LEG",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.021482002,
+   0.078619525,
+   -0.984521568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 3189,
+  "polygons": 6381
+ },
+ {
+  "link": "right_hip_pitch_link",
+  "mesh": "right_hip_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_hip_pitch_link.stl",
+  "blender_object": "right_hip_pitch_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   -0.08038,
+   -0.046406999
+  ],
+  "world_quat_wxyz": [
+   0.965925574,
+   0.258819908,
+   0.0,
+   0.0
+  ],
+  "vertices": 12755,
+  "polygons": 25577
+ },
+ {
+  "link": "right_hip_roll_link",
+  "mesh": "right_hip_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_hip_roll_link.stl",
+  "blender_object": "right_hip_roll_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.041774001,
+   -0.125872523,
+   -0.094611563
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2038,
+  "polygons": 4074
+ },
+ {
+  "link": "right_hip_yaw_link",
+  "mesh": "right_hip_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_hip_yaw_link.stl",
+  "blender_object": "right_hip_yaw_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.013587002,
+   -0.116372526,
+   -0.168311566
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2986,
+  "polygons": 5924
+ },
+ {
+  "link": "right_knee_link",
+  "mesh": "right_knee_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_knee_link.stl",
+  "blender_object": "right_knee_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.003279001,
+   -0.138921529,
+   -0.487901568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 7011,
+  "polygons": 14015
+ },
+ {
+  "link": "right_ankle_roll_link",
+  "mesh": "right_ankle_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_ankle_roll_link.stl",
+  "blender_object": "right_ankle_roll_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.035998002,
+   -0.11591953,
+   -0.984521568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 123,
+  "polygons": 246
+ },
+ {
+  "link": "right_ankle_pitch_link",
+  "mesh": "right_ankle_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_ankle_pitch_link.stl",
+  "blender_object": "right_ankle_pitch_link",
+  "collection": "RIGHT_LEG",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.021482002,
+   -0.078619525,
+   -0.984521568
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 3175,
+  "polygons": 6353
+ },
+ {
+  "link": "waist_yaw_link",
+  "mesh": "waist_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/waist_yaw_link.stl",
+  "blender_object": "waist_yaw_link",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   0.0,
+   0.090536997
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 210,
+  "polygons": 412
+ },
+ {
+  "link": "waist_roll_link",
+  "mesh": "waist_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/waist_roll_link.stl",
+  "blender_object": "waist_roll_link",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   0.0,
+   0.123036996
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 130,
+  "polygons": 260
+ },
+ {
+  "link": "torso_link",
+  "mesh": "torso_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/torso_link.stl",
+  "blender_object": "torso_link",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0,
+   0.0,
+   0.123036996
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 4981,
+  "polygons": 10262
+ },
+ {
+  "link": "head_pitch_link",
+  "mesh": "head_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/head_pitch_link.stl",
+  "blender_object": "head_pitch_link",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0001147,
+   -0.0189,
+   0.544836998
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 396,
+  "polygons": 788
+ },
+ {
+  "link": "head_yaw_link",
+  "mesh": "head_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/head_yaw_link.stl",
+  "blender_object": "head_yaw_link",
+  "collection": "TORSO_HEAD",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0001147,
+   0.0,
+   0.678336978
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 14822,
+  "polygons": 29624
+ },
+ {
+  "link": "left_shoulder_pitch_link",
+  "mesh": "left_shoulder_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_shoulder_pitch_link.stl",
+  "blender_object": "left_shoulder_pitch_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0030848,
+   0.109999999,
+   0.483116984
+  ],
+  "world_quat_wxyz": [
+   0.990959108,
+   0.13416405,
+   0.0,
+   0.0
+  ],
+  "vertices": 2716,
+  "polygons": 5428
+ },
+ {
+  "link": "left_shoulder_roll_link",
+  "mesh": "left_shoulder_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_shoulder_roll_link.stl",
+  "blender_object": "left_shoulder_roll_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0001226,
+   0.17838043,
+   0.460624754
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 3071,
+  "polygons": 6142
+ },
+ {
+  "link": "left_shoulder_yaw_link",
+  "mesh": "left_shoulder_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_shoulder_yaw_link.stl",
+  "blender_object": "left_shoulder_yaw_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0026827,
+   0.182055622,
+   0.356414765
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2868,
+  "polygons": 5728
+ },
+ {
+  "link": "left_elbow_link",
+  "mesh": "left_elbow_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_elbow_link.stl",
+  "blender_object": "left_elbow_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0139723,
+   0.204165623,
+   0.228494763
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 4736,
+  "polygons": 9452
+ },
+ {
+  "link": "left_wrist_roll_link",
+  "mesh": "left_wrist_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_wrist_roll_link.stl",
+  "blender_object": "left_wrist_roll_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.145162299,
+   0.182668626,
+   0.214725763
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2070,
+  "polygons": 4132
+ },
+ {
+  "link": "left_wrist_pitch_link",
+  "mesh": "left_wrist_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_wrist_pitch_link.stl",
+  "blender_object": "left_wrist_pitch_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.183156297,
+   0.213812619,
+   0.215176806
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 352,
+  "polygons": 699
+ },
+ {
+  "link": "left_wrist_yaw_link",
+  "mesh": "left_wrist_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/left_wrist_yaw_link.stl",
+  "blender_object": "left_wrist_yaw_link",
+  "collection": "LEFT_ARM",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.25243929,
+   0.182767615,
+   0.214552104
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 1479,
+  "polygons": 2958
+ },
+ {
+  "link": "left_wrist_yaw_link",
+  "mesh": "left_base_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_base_link.STL",
+  "blender_object": "left_wrist_yaw_link__left_base_link",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.041499998,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   0.0,
+   0.707106769,
+   -0.0,
+   0.707106769
+  ],
+  "world_pos": [
+   0.293939292,
+   0.182767615,
+   0.214552104
+  ],
+  "world_quat_wxyz": [
+   0.0,
+   0.707106769,
+   -0.0,
+   0.707106769
+  ],
+  "vertices": 32161,
+  "polygons": 64494
+ },
+ {
+  "link": "left_wrist_yaw_link",
+  "mesh": "left_palm_force_sensor",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_palm_force_sensor.STL",
+  "blender_object": "left_wrist_yaw_link__left_palm_force_sensor",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.1611,
+   -0.012296,
+   0.00036819
+  ],
+  "geom_local_quat_wxyz": [
+   0.49999693,
+   0.50000304,
+   0.500000954,
+   -0.499998927
+  ],
+  "world_pos": [
+   0.41353929,
+   0.170471609,
+   0.214920297
+  ],
+  "world_quat_wxyz": [
+   0.49999693,
+   0.50000304,
+   0.500000954,
+   -0.499998927
+  ],
+  "vertices": 16144,
+  "polygons": 32283
+ },
+ {
+  "link": "left_thumb_1",
+  "mesh": "left_thumb_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_1.STL",
+  "blender_object": "left_thumb_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.362839282,
+   0.161757618,
+   0.241452098
+  ],
+  "world_quat_wxyz": [
+   0.0,
+   0.707106769,
+   -0.0,
+   0.707106769
+  ],
+  "vertices": 315,
+  "polygons": 642
+ },
+ {
+  "link": "left_thumb_2",
+  "mesh": "left_thumb_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_2.STL",
+  "blender_object": "left_thumb_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.36803928,
+   0.150525615,
+   0.248795196
+  ],
+  "world_quat_wxyz": [
+   0.430459976,
+   0.560984969,
+   0.560983241,
+   -0.43046245
+  ],
+  "vertices": 5749,
+  "polygons": 11526
+ },
+ {
+  "link": "left_thumb_2",
+  "mesh": "left_thumb_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_force_sensor_1.STL",
+  "blender_object": "left_thumb_2__left_thumb_force_sensor_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0087121,
+   0.026304999,
+   -0.0089605
+  ],
+  "geom_local_quat_wxyz": [
+   0.405917019,
+   -0.578993082,
+   -0.405916005,
+   -0.578990996
+  ],
+  "world_pos": [
+   0.39434433,
+   0.156925902,
+   0.259529501
+  ],
+  "world_quat_wxyz": [
+   0.478015602,
+   -0.521055818,
+   0.627022028,
+   -0.326871842
+  ],
+  "vertices": 3601,
+  "polygons": 7192
+ },
+ {
+  "link": "left_thumb_3",
+  "mesh": "left_thumb_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_3.STL",
+  "blender_object": "left_thumb_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.3891083,
+   0.143652782,
+   0.279464394
+  ],
+  "world_quat_wxyz": [
+   0.430459976,
+   0.560984969,
+   0.560983241,
+   -0.43046245
+  ],
+  "vertices": 4232,
+  "polygons": 8488
+ },
+ {
+  "link": "left_thumb_3",
+  "mesh": "left_thumb_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_force_sensor_2.STL",
+  "blender_object": "left_thumb_3__left_thumb_force_sensor_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.011771,
+   0.01699,
+   -0.0077514
+  ],
+  "geom_local_quat_wxyz": [
+   0.42830205,
+   -0.562766135,
+   -0.428175062,
+   -0.562599063
+  ],
+  "world_pos": [
+   0.406098336,
+   0.148093522,
+   0.292840481
+  ],
+  "world_quat_wxyz": [
+   0.498091459,
+   -0.501899183,
+   0.613817334,
+   -0.351041734
+  ],
+  "vertices": 1276,
+  "polygons": 2548
+ },
+ {
+  "link": "left_thumb_4",
+  "mesh": "left_thumb_4",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_4.STL",
+  "blender_object": "left_thumb_4",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.401924312,
+   0.138273731,
+   0.300698727
+  ],
+  "world_quat_wxyz": [
+   0.430459976,
+   0.560984969,
+   0.560983241,
+   -0.43046245
+  ],
+  "vertices": 5467,
+  "polygons": 10951
+ },
+ {
+  "link": "left_thumb_4",
+  "mesh": "left_thumb_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_force_sensor_3.STL",
+  "blender_object": "left_thumb_4__left_thumb_force_sensor_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.014598,
+   0.014721,
+   -0.0073103
+  ],
+  "geom_local_quat_wxyz": [
+   0.348432004,
+   -0.615302086,
+   -0.348433018,
+   -0.615299046
+  ],
+  "world_pos": [
+   0.416645348,
+   0.141556755,
+   0.316691309
+  ],
+  "world_quat_wxyz": [
+   0.42576319,
+   -0.564557493,
+   0.655515969,
+   -0.265140057
+  ],
+  "vertices": 2946,
+  "polygons": 5888
+ },
+ {
+  "link": "left_thumb_4",
+  "mesh": "left_thumb_force_sensor_4",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_thumb_force_sensor_4.STL",
+  "blender_object": "left_thumb_4__left_thumb_force_sensor_4",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.028987,
+   0.017301001,
+   -0.0073513
+  ],
+  "geom_local_quat_wxyz": [
+   0.356217921,
+   -0.61082691,
+   0.356215924,
+   0.61082691
+  ],
+  "world_pos": [
+   0.419225335,
+   0.137872279,
+   0.330600679
+  ],
+  "world_quat_wxyz": [
+   0.559109211,
+   0.432897538,
+   0.273442268,
+   0.65209353
+  ],
+  "vertices": 647,
+  "polygons": 1290
+ },
+ {
+  "link": "left_index_1",
+  "mesh": "left_index_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_index_1.STL",
+  "blender_object": "left_index_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450339288,
+   0.18220295,
+   0.253231108
+  ],
+  "world_quat_wxyz": [
+   0.012338403,
+   0.706999183,
+   0.706999183,
+   0.012335801
+  ],
+  "vertices": 7686,
+  "polygons": 15388
+ },
+ {
+  "link": "left_index_1",
+  "mesh": "left_index_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_index_force_sensor_1.STL",
+  "blender_object": "left_index_1__left_index_force_sensor_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.701686263,
+   -0.062287319,
+   -0.70435822,
+   -0.087385327
+  ],
+  "world_pos": [
+   0.470208377,
+   0.170156926,
+   0.247269735
+  ],
+  "world_quat_wxyz": [
+   0.551753402,
+   0.442230552,
+   0.548413992,
+   -0.446365923
+  ],
+  "vertices": 3606,
+  "polygons": 7208
+ },
+ {
+  "link": "left_index_2",
+  "mesh": "left_index_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_index_2.STL",
+  "blender_object": "left_index_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.482934624,
+   0.178777054,
+   0.253818721
+  ],
+  "world_quat_wxyz": [
+   0.012338403,
+   0.706999183,
+   0.706999183,
+   0.012335801
+  ],
+  "vertices": 3703,
+  "polygons": 7400
+ },
+ {
+  "link": "left_index_2",
+  "mesh": "left_index_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_index_force_sensor_2.STL",
+  "blender_object": "left_index_2__left_index_force_sensor_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0081655,
+   0.037446,
+   0.0060795
+  ],
+  "geom_local_quat_wxyz": [
+   0.698536277,
+   0.135590062,
+   -0.693985343,
+   0.109758034
+  ],
+  "world_pos": [
+   0.520569921,
+   0.170611531,
+   0.24904941
+  ],
+  "world_quat_wxyz": [
+   0.40204981,
+   0.581697226,
+   0.409375578,
+   -0.576537788
+  ],
+  "vertices": 3719,
+  "polygons": 7434
+ },
+ {
+  "link": "left_index_2",
+  "mesh": "left_index_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_index_force_sensor_3.STL",
+  "blender_object": "left_index_2__left_index_force_sensor_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0086237,
+   0.052572001,
+   0.0060954
+  ],
+  "geom_local_quat_wxyz": [
+   0.658742905,
+   -0.226724997,
+   -0.669772983,
+   -0.257016957
+  ],
+  "world_pos": [
+   0.535687268,
+   0.170153335,
+   0.249561265
+  ],
+  "world_quat_wxyz": [
+   0.645121634,
+   0.28948468,
+   0.636380732,
+   -0.308279604
+  ],
+  "vertices": 868,
+  "polygons": 1732
+ },
+ {
+  "link": "left_middle_1",
+  "mesh": "left_middle_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_middle_1.STL",
+  "blender_object": "left_middle_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450939298,
+   0.18220295,
+   0.231652111
+  ],
+  "world_quat_wxyz": [
+   0.0,
+   -0.707106769,
+   -0.707106769,
+   2.597e-06
+  ],
+  "vertices": 7686,
+  "polygons": 15388
+ },
+ {
+  "link": "left_middle_1",
+  "mesh": "left_middle_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_middle_force_sensor_1.STL",
+  "blender_object": "left_middle_1__left_middle_force_sensor_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.70313406,
+   -0.074845612,
+   -0.703135192,
+   -0.074843705
+  ],
+  "world_pos": [
+   0.470588267,
+   0.170156926,
+   0.225001082
+  ],
+  "world_quat_wxyz": [
+   0.550115287,
+   0.444266528,
+   0.550113559,
+   -0.444269657
+  ],
+  "vertices": 3606,
+  "polygons": 7208
+ },
+ {
+  "link": "left_middle_2",
+  "mesh": "left_middle_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_middle_2.STL",
+  "blender_object": "left_middle_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.48353529,
+   0.178777039,
+   0.231102005
+  ],
+  "world_quat_wxyz": [
+   0.0,
+   -0.707106769,
+   -0.707106769,
+   2.597e-06
+  ],
+  "vertices": 3617,
+  "polygons": 7246
+ },
+ {
+  "link": "left_middle_2",
+  "mesh": "left_middle_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_middle_force_sensor_2.STL",
+  "blender_object": "left_middle_2__left_middle_force_sensor_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.009086,
+   0.040961999,
+   0.0061003
+  ],
+  "geom_local_quat_wxyz": [
+   0.694858134,
+   0.131041035,
+   -0.694858193,
+   0.131044045
+  ],
+  "world_pos": [
+   0.524497271,
+   0.169691011,
+   0.225001588
+  ],
+  "world_quat_wxyz": [
+   0.398679256,
+   0.583999097,
+   0.398676455,
+   -0.584000766
+  ],
+  "vertices": 3271,
+  "polygons": 6538
+ },
+ {
+  "link": "left_middle_2",
+  "mesh": "left_middle_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_middle_force_sensor_3.STL",
+  "blender_object": "left_middle_2__left_middle_force_sensor_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0098294,
+   0.056051001,
+   0.0061006
+  ],
+  "geom_local_quat_wxyz": [
+   0.667287588,
+   -0.233937919,
+   -0.66728878,
+   -0.233935863
+  ],
+  "world_pos": [
+   0.539586306,
+   0.168947607,
+   0.225001231
+  ],
+  "world_quat_wxyz": [
+   0.637262881,
+   0.30642423,
+   0.637261808,
+   -0.306427121
+  ],
+  "vertices": 807,
+  "polygons": 1610
+ },
+ {
+  "link": "left_ring_1",
+  "mesh": "left_ring_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_ring_1.STL",
+  "blender_object": "left_ring_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450769305,
+   0.18220295,
+   0.210021898
+  ],
+  "world_quat_wxyz": [
+   0.018524103,
+   -0.706864059,
+   -0.706864119,
+   0.018526705
+  ],
+  "vertices": 7686,
+  "polygons": 15388
+ },
+ {
+  "link": "left_ring_1",
+  "mesh": "left_ring_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_ring_force_sensor_1.STL",
+  "blender_object": "left_ring_1__left_ring_force_sensor_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.704887211,
+   -0.093661837,
+   -0.700876355,
+   -0.055980906
+  ],
+  "world_pos": [
+   0.470042944,
+   0.170156926,
+   0.20235087
+  ],
+  "world_quat_wxyz": [
+   0.547535956,
+   0.447438568,
+   0.552548707,
+   -0.44124034
+  ],
+  "vertices": 3606,
+  "polygons": 7208
+ },
+ {
+  "link": "left_ring_2",
+  "mesh": "left_ring_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_ring_2.STL",
+  "blender_object": "left_ring_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.483291745,
+   0.178777039,
+   0.207765296
+  ],
+  "world_quat_wxyz": [
+   0.018524103,
+   -0.706864059,
+   -0.706864119,
+   0.018526705
+  ],
+  "vertices": 3703,
+  "polygons": 7400
+ },
+ {
+  "link": "left_ring_2",
+  "mesh": "left_ring_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_ring_force_sensor_2.STL",
+  "blender_object": "left_ring_2__left_ring_force_sensor_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0081655,
+   0.037446,
+   0.0060795
+  ],
+  "geom_local_quat_wxyz": [
+   0.692694008,
+   0.103257008,
+   -0.699527144,
+   0.142038003
+  ],
+  "world_pos": [
+   0.52036792,
+   0.170611516,
+   0.199732766
+  ],
+  "world_quat_wxyz": [
+   0.411281854,
+   0.575169384,
+   0.400284082,
+   -0.58292371
+  ],
+  "vertices": 3719,
+  "polygons": 7434
+ },
+ {
+  "link": "left_ring_2",
+  "mesh": "left_ring_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_ring_force_sensor_3.STL",
+  "blender_object": "left_ring_2__left_ring_force_sensor_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0086237,
+   0.052572001,
+   0.0060954
+  ],
+  "geom_local_quat_wxyz": [
+   0.6723001,
+   -0.264487088,
+   -0.655779243,
+   -0.219118103
+  ],
+  "world_pos": [
+   0.535472274,
+   0.17015332,
+   0.198924586
+  ],
+  "world_quat_wxyz": [
+   0.63398993,
+   0.31308803,
+   0.647159278,
+   -0.284986854
+  ],
+  "vertices": 868,
+  "polygons": 1732
+ },
+ {
+  "link": "left_little_1",
+  "mesh": "left_little_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_little_1.STL",
+  "blender_object": "left_little_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.447589278,
+   0.18220295,
+   0.188636109
+  ],
+  "world_quat_wxyz": [
+   0.037000094,
+   -0.706138074,
+   -0.706138015,
+   0.037002705
+  ],
+  "vertices": 7686,
+  "polygons": 15388
+ },
+ {
+  "link": "left_little_1",
+  "mesh": "left_little_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_little_force_sensor_1.STL",
+  "blender_object": "left_little_1__left_little_force_sensor_1",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.706132352,
+   -0.112374075,
+   -0.698120475,
+   -0.037107315
+  ],
+  "world_pos": [
+   0.466435581,
+   0.170156911,
+   0.179968014
+  ],
+  "world_quat_wxyz": [
+   0.544821084,
+   0.450749546,
+   0.554818451,
+   -0.438373595
+  ],
+  "vertices": 3606,
+  "polygons": 7208
+ },
+ {
+  "link": "left_little_2",
+  "mesh": "left_little_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_little_2.STL",
+  "blender_object": "left_little_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_CAD1EE",
+  "rgba": [
+   0.792157,
+   0.819608,
+   0.933333,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.479949296,
+   0.178777039,
+   0.184682444
+  ],
+  "world_quat_wxyz": [
+   0.037000094,
+   -0.706138074,
+   -0.706138015,
+   0.037002705
+  ],
+  "vertices": 3808,
+  "polygons": 7628
+ },
+ {
+  "link": "left_little_2",
+  "mesh": "left_little_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_little_force_sensor_2.STL",
+  "blender_object": "left_little_2__left_little_force_sensor_2",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0064514,
+   0.027682999,
+   0.0061172
+  ],
+  "geom_local_quat_wxyz": [
+   0.689046025,
+   0.081420399,
+   -0.702404022,
+   0.158792004
+  ],
+  "world_pos": [
+   0.506841362,
+   0.172325611,
+   0.175705552
+  ],
+  "world_quat_wxyz": [
+   0.418881088,
+   0.569687188,
+   0.397408783,
+   -0.584860146
+  ],
+  "vertices": 3979,
+  "polygons": 7954
+ },
+ {
+  "link": "left_little_2",
+  "mesh": "left_little_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/left_little_force_sensor_3.STL",
+  "blender_object": "left_little_2__left_little_force_sensor_3",
+  "collection": "LEFT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0063973,
+   0.042707,
+   0.0061154
+  ],
+  "geom_local_quat_wxyz": [
+   0.678771913,
+   -0.289133012,
+   -0.645292997,
+   -0.198160976
+  ],
+  "world_pos": [
+   0.521783292,
+   0.172379702,
+   0.174137145
+  ],
+  "world_quat_wxyz": [
+   0.62738657,
+   0.326197982,
+   0.653810263,
+   -0.26928249
+  ],
+  "vertices": 819,
+  "polygons": 1634
+ },
+ {
+  "link": "right_shoulder_pitch_link",
+  "mesh": "right_shoulder_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_shoulder_pitch_link.stl",
+  "blender_object": "right_shoulder_pitch_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0030848,
+   -0.109999999,
+   0.483116984
+  ],
+  "world_quat_wxyz": [
+   0.990959108,
+   -0.13416405,
+   0.0,
+   0.0
+  ],
+  "vertices": 2718,
+  "polygons": 5432
+ },
+ {
+  "link": "right_shoulder_roll_link",
+  "mesh": "right_shoulder_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_shoulder_roll_link.stl",
+  "blender_object": "right_shoulder_roll_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0001226,
+   -0.17838043,
+   0.460624754
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 3069,
+  "polygons": 6138
+ },
+ {
+  "link": "right_shoulder_yaw_link",
+  "mesh": "right_shoulder_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_shoulder_yaw_link.stl",
+  "blender_object": "right_shoulder_yaw_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   -0.0026827,
+   -0.182055622,
+   0.356414765
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2850,
+  "polygons": 5692
+ },
+ {
+  "link": "right_elbow_link",
+  "mesh": "right_elbow_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_elbow_link.stl",
+  "blender_object": "right_elbow_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.0139723,
+   -0.204165623,
+   0.228494763
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 4787,
+  "polygons": 9551
+ },
+ {
+  "link": "right_wrist_roll_link",
+  "mesh": "right_wrist_roll_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_wrist_roll_link.stl",
+  "blender_object": "right_wrist_roll_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.145162299,
+   -0.182668626,
+   0.214725763
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 2069,
+  "polygons": 4130
+ },
+ {
+  "link": "right_wrist_pitch_link",
+  "mesh": "right_wrist_pitch_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_wrist_pitch_link.stl",
+  "blender_object": "right_wrist_pitch_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_B2B2B2",
+  "rgba": [
+   0.7,
+   0.7,
+   0.7,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.183156297,
+   -0.213812619,
+   0.215176806
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 352,
+  "polygons": 700
+ },
+ {
+  "link": "right_wrist_yaw_link",
+  "mesh": "right_wrist_yaw_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/right_wrist_yaw_link.stl",
+  "blender_object": "right_wrist_yaw_link",
+  "collection": "RIGHT_ARM",
+  "material": "H2_666666",
+  "rgba": [
+   0.4,
+   0.4,
+   0.4,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.25243929,
+   -0.182767615,
+   0.214552104
+  ],
+  "world_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "vertices": 1472,
+  "polygons": 2944
+ },
+ {
+  "link": "right_wrist_yaw_link",
+  "mesh": "right_base_link",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_base_link.STL",
+  "blender_object": "right_wrist_yaw_link__right_base_link",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.041499998,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   0.707106709,
+   0.0,
+   0.707106829,
+   0.0
+  ],
+  "world_pos": [
+   0.293939292,
+   -0.182767615,
+   0.214552104
+  ],
+  "world_quat_wxyz": [
+   0.707106709,
+   0.0,
+   0.707106829,
+   0.0
+  ],
+  "vertices": 45139,
+  "polygons": 90344
+ },
+ {
+  "link": "right_wrist_yaw_link",
+  "mesh": "right_palm_force_sensor",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_palm_force_sensor.STL",
+  "blender_object": "right_wrist_yaw_link__right_palm_force_sensor",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.1611,
+   0.012296,
+   0.00036819
+  ],
+  "geom_local_quat_wxyz": [
+   0.499998987,
+   -0.500001013,
+   -0.50000298,
+   -0.49999699
+  ],
+  "world_pos": [
+   0.41353929,
+   -0.170471609,
+   0.214920297
+  ],
+  "world_quat_wxyz": [
+   0.499998987,
+   -0.500001013,
+   -0.50000298,
+   -0.49999699
+  ],
+  "vertices": 15846,
+  "polygons": 31688
+ },
+ {
+  "link": "right_thumb_1",
+  "mesh": "right_thumb_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_1.STL",
+  "blender_object": "right_thumb_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.362839282,
+   -0.161757618,
+   0.241452098
+  ],
+  "world_quat_wxyz": [
+   0.707106709,
+   0.0,
+   0.707106829,
+   0.0
+  ],
+  "vertices": 315,
+  "polygons": 642
+ },
+ {
+  "link": "right_thumb_2",
+  "mesh": "right_thumb_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_2.STL",
+  "blender_object": "right_thumb_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.36803928,
+   -0.152697712,
+   0.249377295
+  ],
+  "world_quat_wxyz": [
+   0.43046248,
+   -0.560983181,
+   -0.560984969,
+   -0.430459976
+  ],
+  "vertices": 5784,
+  "polygons": 11596
+ },
+ {
+  "link": "right_thumb_2",
+  "mesh": "right_thumb_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_force_sensor_1.STL",
+  "blender_object": "right_thumb_2__right_thumb_force_sensor_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0087121,
+   0.026304999,
+   -0.0067115
+  ],
+  "geom_local_quat_wxyz": [
+   0.579326689,
+   -0.405436933,
+   -0.579327941,
+   -0.405438989
+  ],
+  "world_pos": [
+   0.39434433,
+   -0.156925634,
+   0.259529531
+  ],
+  "world_quat_wxyz": [
+   0.477584332,
+   0.521450162,
+   0.627292573,
+   0.326353937
+  ],
+  "vertices": 3603,
+  "polygons": 7196
+ },
+ {
+  "link": "right_thumb_3",
+  "mesh": "right_thumb_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_3.STL",
+  "blender_object": "right_thumb_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.3891083,
+   -0.143652499,
+   0.279464424
+  ],
+  "world_quat_wxyz": [
+   0.43046248,
+   -0.560983181,
+   -0.560984969,
+   -0.430459976
+  ],
+  "vertices": 4234,
+  "polygons": 8492
+ },
+ {
+  "link": "right_thumb_3",
+  "mesh": "right_thumb_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_force_sensor_2.STL",
+  "blender_object": "right_thumb_3__right_thumb_force_sensor_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.011771,
+   0.01699,
+   -0.0077514
+  ],
+  "geom_local_quat_wxyz": [
+   0.562601149,
+   -0.428173125,
+   -0.562767148,
+   -0.428300112
+  ],
+  "world_pos": [
+   0.406098336,
+   -0.148093238,
+   0.292840511
+  ],
+  "world_quat_wxyz": [
+   0.498089284,
+   0.501901031,
+   0.613818645,
+   0.351040035
+  ],
+  "vertices": 1268,
+  "polygons": 2532
+ },
+ {
+  "link": "right_thumb_4",
+  "mesh": "right_thumb_4",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_4.STL",
+  "blender_object": "right_thumb_4",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.401924312,
+   -0.138273448,
+   0.300698757
+  ],
+  "world_quat_wxyz": [
+   0.43046248,
+   -0.560983181,
+   -0.560984969,
+   -0.430459976
+  ],
+  "vertices": 5465,
+  "polygons": 10947
+ },
+ {
+  "link": "right_thumb_4",
+  "mesh": "right_thumb_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_force_sensor_3.STL",
+  "blender_object": "right_thumb_4__right_thumb_force_sensor_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.014598,
+   0.01472,
+   -0.0073103
+  ],
+  "geom_local_quat_wxyz": [
+   0.615658104,
+   -0.347798079,
+   -0.615661263,
+   -0.347797066
+  ],
+  "world_pos": [
+   0.416644365,
+   -0.141556457,
+   0.316691339
+  ],
+  "world_quat_wxyz": [
+   0.425180644,
+   0.564996362,
+   0.655789196,
+   0.264463603
+  ],
+  "vertices": 2945,
+  "polygons": 5886
+ },
+ {
+  "link": "right_thumb_4",
+  "mesh": "right_thumb_force_sensor_4",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_thumb_force_sensor_4.STL",
+  "blender_object": "right_thumb_4__right_thumb_force_sensor_4",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.028987,
+   0.017301001,
+   -0.0073512
+  ],
+  "geom_local_quat_wxyz": [
+   0.609147668,
+   -0.359082788,
+   0.609146655,
+   0.359080791
+  ],
+  "world_pos": [
+   0.419225365,
+   -0.137871906,
+   0.330600679
+  ],
+  "world_quat_wxyz": [
+   0.557067752,
+   -0.43551892,
+   0.276501179,
+   -0.650804043
+  ],
+  "vertices": 647,
+  "polygons": 1290
+ },
+ {
+  "link": "right_index_1",
+  "mesh": "right_index_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_index_1.STL",
+  "blender_object": "right_index_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450339288,
+   -0.18220295,
+   0.253231108
+  ],
+  "world_quat_wxyz": [
+   0.706999123,
+   0.012338404,
+   -0.012341002,
+   -0.706999183
+  ],
+  "vertices": 7719,
+  "polygons": 15454
+ },
+ {
+  "link": "right_index_1",
+  "mesh": "right_index_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_index_force_sensor_1.STL",
+  "blender_object": "right_index_1__right_index_force_sensor_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   -0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.70435822,
+   -0.087385327,
+   -0.701686263,
+   -0.062287319
+  ],
+  "world_pos": [
+   0.470208436,
+   -0.170156971,
+   0.247269794
+  ],
+  "world_quat_wxyz": [
+   0.446362168,
+   -0.548413575,
+   -0.442234069,
+   -0.551753879
+  ],
+  "vertices": 3592,
+  "polygons": 7180
+ },
+ {
+  "link": "right_index_2",
+  "mesh": "right_index_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_index_2.STL",
+  "blender_object": "right_index_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.482934624,
+   -0.178777054,
+   0.253818929
+  ],
+  "world_quat_wxyz": [
+   0.706999123,
+   0.012338404,
+   -0.012341002,
+   -0.706999183
+  ],
+  "vertices": 3718,
+  "polygons": 7446
+ },
+ {
+  "link": "right_index_2",
+  "mesh": "right_index_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_index_force_sensor_2.STL",
+  "blender_object": "right_index_2__right_index_force_sensor_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0081655,
+   0.037446,
+   -0.0060795
+  ],
+  "geom_local_quat_wxyz": [
+   0.693985224,
+   0.109758057,
+   -0.698536396,
+   0.135590091
+  ],
+  "world_pos": [
+   0.52056998,
+   -0.170611575,
+   0.249049842
+  ],
+  "world_quat_wxyz": [
+   0.576534033,
+   -0.409376413,
+   -0.581700802,
+   -0.402049273
+  ],
+  "vertices": 3712,
+  "polygons": 7420
+ },
+ {
+  "link": "right_index_2",
+  "mesh": "right_index_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_index_force_sensor_3.STL",
+  "blender_object": "right_index_2__right_index_force_sensor_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0086237,
+   0.052572001,
+   -0.0060954
+  ],
+  "geom_local_quat_wxyz": [
+   0.669769824,
+   -0.257026941,
+   -0.658738792,
+   -0.226734936
+  ],
+  "world_pos": [
+   0.535687327,
+   -0.170153379,
+   0.249561802
+  ],
+  "world_quat_wxyz": [
+   0.308267027,
+   -0.636383653,
+   -0.289477974,
+   -0.645127833
+  ],
+  "vertices": 874,
+  "polygons": 1744
+ },
+ {
+  "link": "right_middle_1",
+  "mesh": "right_middle_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_middle_1.STL",
+  "blender_object": "right_middle_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450939298,
+   -0.18220295,
+   0.231652111
+  ],
+  "world_quat_wxyz": [
+   0.707106709,
+   0.0,
+   -2.597e-06,
+   -0.707106829
+  ],
+  "vertices": 7719,
+  "polygons": 15454
+ },
+ {
+  "link": "right_middle_1",
+  "mesh": "right_middle_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_middle_force_sensor_1.STL",
+  "blender_object": "right_middle_1__right_middle_force_sensor_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.012046,
+   0.019649001,
+   -0.006651
+  ],
+  "geom_local_quat_wxyz": [
+   0.703076184,
+   -0.075405613,
+   -0.703073204,
+   -0.075405411
+  ],
+  "world_pos": [
+   0.470588326,
+   -0.170156971,
+   0.225001141
+  ],
+  "world_quat_wxyz": [
+   0.443828404,
+   -0.550467491,
+   -0.443829834,
+   -0.550469816
+  ],
+  "vertices": 3592,
+  "polygons": 7180
+ },
+ {
+  "link": "right_middle_2",
+  "mesh": "right_middle_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_middle_2.STL",
+  "blender_object": "right_middle_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.48353529,
+   -0.178777054,
+   0.231102213
+  ],
+  "world_quat_wxyz": [
+   0.707106709,
+   0.0,
+   -2.597e-06,
+   -0.707106829
+  ],
+  "vertices": 3627,
+  "polygons": 7266
+ },
+ {
+  "link": "right_middle_2",
+  "mesh": "right_middle_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_middle_force_sensor_2.STL",
+  "blender_object": "right_middle_2__right_middle_force_sensor_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0090859,
+   0.040963002,
+   -0.0061003
+  ],
+  "geom_local_quat_wxyz": [
+   0.695008397,
+   0.13024807,
+   -0.69500649,
+   0.130249068
+  ],
+  "world_pos": [
+   0.524498343,
+   -0.169691175,
+   0.225002035
+  ],
+  "world_quat_wxyz": [
+   0.583543301,
+   -0.399344832,
+   -0.58354485,
+   -0.399344832
+  ],
+  "vertices": 3271,
+  "polygons": 6538
+ },
+ {
+  "link": "right_middle_2",
+  "mesh": "right_middle_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_middle_force_sensor_3.STL",
+  "blender_object": "right_middle_2__right_middle_force_sensor_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0098294,
+   0.056051001,
+   -0.0061006
+  ],
+  "geom_local_quat_wxyz": [
+   0.667101145,
+   -0.234473065,
+   -0.667099178,
+   -0.234472111
+  ],
+  "world_pos": [
+   0.539586306,
+   -0.168947682,
+   0.225001782
+  ],
+  "world_quat_wxyz": [
+   0.30591318,
+   -0.63750726,
+   -0.305914551,
+   -0.637509167
+  ],
+  "vertices": 805,
+  "polygons": 1606
+ },
+ {
+  "link": "right_ring_1",
+  "mesh": "right_ring_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_ring_1.STL",
+  "blender_object": "right_ring_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.450769305,
+   -0.18220295,
+   0.210021898
+  ],
+  "world_quat_wxyz": [
+   0.706864119,
+   -0.018524103,
+   0.018521503,
+   -0.706864178
+  ],
+  "vertices": 7719,
+  "polygons": 15454
+ },
+ {
+  "link": "right_ring_1",
+  "mesh": "right_ring_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_ring_force_sensor_1.STL",
+  "blender_object": "right_ring_1__right_ring_force_sensor_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0120462,
+   0.0196485,
+   -0.00665098
+  ],
+  "geom_local_quat_wxyz": [
+   0.700878561,
+   -0.055990379,
+   -0.704886675,
+   -0.093644045
+  ],
+  "world_pos": [
+   0.470042527,
+   -0.170156777,
+   0.202350959
+  ],
+  "world_quat_wxyz": [
+   0.441250712,
+   -0.55255419,
+   -0.447434813,
+   -0.547525227
+  ],
+  "vertices": 3592,
+  "polygons": 7180
+ },
+ {
+  "link": "right_ring_2",
+  "mesh": "right_ring_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_ring_2.STL",
+  "blender_object": "right_ring_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.483291775,
+   -0.178777054,
+   0.207765505
+  ],
+  "world_quat_wxyz": [
+   0.706864119,
+   -0.018524103,
+   0.018521503,
+   -0.706864178
+  ],
+  "vertices": 3718,
+  "polygons": 7446
+ },
+ {
+  "link": "right_ring_2",
+  "mesh": "right_ring_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_ring_force_sensor_2.STL",
+  "blender_object": "right_ring_2__right_ring_force_sensor_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.00816549,
+   0.037445799,
+   -0.00607949
+  ],
+  "geom_local_quat_wxyz": [
+   0.699528933,
+   0.142030016,
+   -0.692696035,
+   0.103242002
+  ],
+  "world_pos": [
+   0.520367801,
+   -0.17061159,
+   0.199733198
+  ],
+  "world_quat_wxyz": [
+   0.582910717,
+   -0.400292069,
+   -0.575169086,
+   -0.41129294
+  ],
+  "vertices": 3712,
+  "polygons": 7420
+ },
+ {
+  "link": "right_ring_2",
+  "mesh": "right_ring_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_ring_force_sensor_3.STL",
+  "blender_object": "right_ring_2__right_ring_force_sensor_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.00862373,
+   0.0525719,
+   -0.00609539
+  ],
+  "geom_local_quat_wxyz": [
+   0.65577513,
+   -0.219109058,
+   -0.6723032,
+   -0.264497042
+  ],
+  "world_pos": [
+   0.535472274,
+   -0.17015335,
+   0.198925138
+  ],
+  "world_quat_wxyz": [
+   0.284973621,
+   -0.647153914,
+   -0.313100249,
+   -0.633995295
+  ],
+  "vertices": 874,
+  "polygons": 1744
+ },
+ {
+  "link": "right_little_1",
+  "mesh": "right_little_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_little_1.STL",
+  "blender_object": "right_little_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.447589278,
+   -0.18220295,
+   0.188636109
+  ],
+  "world_quat_wxyz": [
+   0.706138134,
+   -0.037000109,
+   0.036997505,
+   -0.706138194
+  ],
+  "vertices": 7719,
+  "polygons": 15454
+ },
+ {
+  "link": "right_little_1",
+  "mesh": "right_little_force_sensor_1",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_little_force_sensor_1.STL",
+  "blender_object": "right_little_1__right_little_force_sensor_1",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.0120462,
+   0.0196485,
+   -0.00665098
+  ],
+  "geom_local_quat_wxyz": [
+   0.698120713,
+   -0.037101287,
+   -0.706132829,
+   -0.112371974
+  ],
+  "world_pos": [
+   0.466435134,
+   -0.170156777,
+   0.179968134
+  ],
+  "world_quat_wxyz": [
+   0.438371927,
+   -0.554813981,
+   -0.450757682,
+   -0.544820249
+  ],
+  "vertices": 3592,
+  "polygons": 7180
+ },
+ {
+  "link": "right_little_2",
+  "mesh": "right_little_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_little_2.STL",
+  "blender_object": "right_little_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_FFFFFF",
+  "rgba": [
+   1.0,
+   1.0,
+   1.0,
+   1.0
+  ],
+  "geom_local_pos": [
+   0.0,
+   0.0,
+   0.0
+  ],
+  "geom_local_quat_wxyz": [
+   1.0,
+   0.0,
+   0.0,
+   0.0
+  ],
+  "world_pos": [
+   0.479949325,
+   -0.178777069,
+   0.184682667
+  ],
+  "world_quat_wxyz": [
+   0.706138134,
+   -0.037000109,
+   0.036997505,
+   -0.706138194
+  ],
+  "vertices": 3797,
+  "polygons": 7606
+ },
+ {
+  "link": "right_little_2",
+  "mesh": "right_little_force_sensor_2",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_little_force_sensor_2.STL",
+  "blender_object": "right_little_2__right_little_force_sensor_2",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.00645124,
+   0.027683301,
+   -0.00611719
+  ],
+  "geom_local_quat_wxyz": [
+   0.702403367,
+   0.158797085,
+   -0.689045429,
+   0.081421241
+  ],
+  "world_pos": [
+   0.506841779,
+   -0.172325864,
+   0.17570591
+  ],
+  "world_quat_wxyz": [
+   0.584856868,
+   -0.397405237,
+   -0.569694161,
+   -0.418879539
+  ],
+  "vertices": 3972,
+  "polygons": 7940
+ },
+ {
+  "link": "right_little_2",
+  "mesh": "right_little_force_sensor_3",
+  "source_mesh": "data/robots/h2_inspire/meshes/inspire_ftp/right_little_force_sensor_3.STL",
+  "blender_object": "right_little_2__right_little_force_sensor_3",
+  "collection": "RIGHT_INSPIRE",
+  "material": "H2_696969",
+  "rgba": [
+   0.411765,
+   0.411765,
+   0.411765,
+   1.0
+  ],
+  "geom_local_pos": [
+   -0.00639723,
+   0.042706899,
+   -0.00611537
+  ],
+  "geom_local_quat_wxyz": [
+   0.645296037,
+   -0.198170036,
+   -0.678770185,
+   -0.289124042
+  ],
+  "world_pos": [
+   0.521783292,
+   -0.172379866,
+   0.174137667
+  ],
+  "world_quat_wxyz": [
+   0.269287109,
+   -0.653813839,
+   -0.326193362,
+   -0.627383292
+  ],
+  "vertices": 819,
+  "polygons": 1634
+ }
+]
