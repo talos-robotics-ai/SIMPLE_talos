@@ -204,6 +204,10 @@ def test_optimizer_start_equals_the_measured_state(executed):
 # ---------------------------------------------------------------------------------------
 
 
+def test_cleanup_state_machine_has_no_retreat_phase():
+    assert "RETREAT" not in DoorPhase.__members__
+
+
 def test_pregrasp_targets_the_handle_site(scene):
     """The palm target is derived from the live handle frame, offset by task metadata.
 
@@ -372,9 +376,8 @@ def test_controller_tracks_the_optimized_trajectory(executed):
 def test_door_opens_monotonically_under_contact(executed):
     """Monotonic *during the pull*. The trace covers EXECUTE_OPENING only.
 
-    After the pull the hand lets go, and the reference cleanup withdraws the palm while the
-    fingers are still opening, so the passive door is dragged back a few centimetres before
-    it is free. That is measured separately -- see the release tests.
+    After the pull the door is latched at the achieved position while the hand opens and
+    the robot returns home.
     """
     _, _, controller, trace = executed
     door = trace[:, 1]

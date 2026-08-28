@@ -92,6 +92,12 @@ class LerobotRecorder(gym.Wrapper, gym.utils.RecordConstructorArgs):
         
         self.task = env.unwrapped.task
         self.robot = env.unwrapped.task.robot
+        self._recording_observation_indices = {
+            str(key): np.asarray(indices, dtype=np.int64)
+            for key, indices in getattr(
+                self.task, "recording_observation_indices", {}
+            ).items()
+        }
         action_space = self.robot.controller.action_space
         
         if isinstance(action_space, gym.spaces.Dict):
@@ -122,9 +128,11 @@ class LerobotRecorder(gym.Wrapper, gym.utils.RecordConstructorArgs):
                     "names": ["height", "width", "channels"],
                 }
             elif len(space.shape) == 1: # vector
+                indices = self._recording_observation_indices.get(key)
+                recorded_shape = (len(indices),) if indices is not None else space.shape
                 features_dict[f"observation.{key}"] = {
                     "dtype": space.dtype.name,
-                    "shape": space.shape,
+                    "shape": recorded_shape,
                     "names": [key],
                 }
 
@@ -200,7 +208,10 @@ class LerobotRecorder(gym.Wrapper, gym.utils.RecordConstructorArgs):
             if value.ndim == 3:  # image HWC
                 frame[f"observation.rgb_{key}"] = value
             elif value.ndim == 1:
-                frame[f"observation.{key}"] = value
+                indices = self._recording_observation_indices.get(key)
+                frame[f"observation.{key}"] = (
+                    value[indices] if indices is not None else value
+                )
 
         action_1d = []
         

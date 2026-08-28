@@ -395,13 +395,12 @@ def test_level_one_motiongen_still_functions(seed):
     report = controller.pregrasp_report
     assert report["viable"] >= 1
     probe = report["probe"]
-    # The randomized door may be stiffer or slacker; the bound follows it rather than
-    # being a fixed newton value, which is the point of expressing it as a multiple.
+    # Level 1 changes geometry only; the force gate still follows the nominal door load.
     assert abs(probe["f_axial"]) <= probe["axial_limit"]
     assert probe["grip_capacity"] >= probe["grip_required"]
     assert probe["axial_limit"] == pytest.approx(
         AXIAL_PRELOAD_MARGIN * controller.expected_opening_force())
-    assert task.dr_sample.door_frictionloss != pytest.approx(1.0), "level 1 must randomize"
+    assert task.dr_sample.door_frictionloss == pytest.approx(1.0)
 
 
 def test_rendering_never_advances_physics(executed):

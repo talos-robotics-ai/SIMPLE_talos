@@ -886,11 +886,18 @@ class MujocoSimulator(Simulator):
             for renderer in self.renderers.values():
                 try:
                     renderer.close()
-                except Exception as exc:
+                except Exception:
                     # Freeing an EGL context fails once something else has already torn the
                     # EGL display down -- which happens when another renderer in the same
-                    # process (Isaac Sim, Genesis, Nyx) shuts down first. The context is
-                    # gone either way, so report it and keep closing the rest instead of
-                    # letting a teardown race escape as an error.
-                    print(f"[mujoco] ignored GL teardown error while closing a renderer: {exc}")
+                    # process (Isaac Sim, Genesis, Nyx) shuts down first. Clear MuJoCo's
+                    # references after that harmless race so its destructors do not retry
+                    # the same invalid EGL operation and print an "Exception ignored" trace.
+                    gl_context = getattr(renderer, "_gl_context", None)
+                    if gl_context is not None:
+                        try:
+                            gl_context._context = None
+                        except Exception:
+                            pass
+                    renderer._gl_context = None
+                    renderer._mjr_context = None
             self.renderers = {}

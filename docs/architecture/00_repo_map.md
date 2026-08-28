@@ -17,6 +17,7 @@ labelled *verified at runtime* where they appear.
 | `00_repo_map.md` (this file) | Repository tree, package map, data/scripts/tests layout, original-vs-fork boundaries, glossary |
 | [`01_entrypoints_and_registries.md`](01_entrypoints_and_registries.md) | Entrypoints, Gym registration, `TaskRegistry` / `RobotRegistry` / `AssetManager`, robot & sim-mode & renderer & agent selection, configuration precedence, H2 and G1 navigation traces |
 | [`02_dependency_graph.md`](02_dependency_graph.md) | Import graph, layering, SCCs, centrality, third-party deps, import-time side effects, mutable global state, legacy paths, [**OBSERVATIONS FOR LATER**](02_dependency_graph.md#12-observations-for-later) |
+| [`04_g1_wholebody_task.md`](04_g1_wholebody_task.md) | Class diagrams for one G1 whole-body task, `gym.make` → `mjData.ctrl`: construction, DR/Layout, agent+planner, controller stack, AMO policy, per-step sequence |
 
 Architectural concerns discovered during the audit are collected in
 [§12 OBSERVATIONS FOR LATER](02_dependency_graph.md#12-observations-for-later). Per the brief,
@@ -34,7 +35,7 @@ Architectural concerns discovered during the audit are collected in
 | `data/` | Assets *and* datagen output, mixed in one tree. `.gitignore` ignores `data/*` with targeted un-ignores. | ✅ (assets) | | ✅ (datagen) | partly | `resolve_data_path` |
 | `data/robots/h2_inspire/`, `data/assets/mc70/` | Vendored models, explicitly un-ignored in `.gitignore`. | ✅ | | | ✅ | `H2Inspire`, `MC70Asset` |
 | `data/datagen*/`, `data/output/` | LeRobot datasets and diagnostic frames. | | | ✅ | ❌ | inspection |
-| `docs/source/user-guides/` | 5 hand-written guides (mujoco_genesis, h2_inspire, mc70, h2_open_cnc_door, index). | | ✅ | | ✅ | humans |
+| `docs/source/user-guides/` | 6 hand-written guides (mujoco_genesis, h2_inspire, mc70, h2_open_cnc_door, h2_wholebody_open_cnc_door, index). | | ✅ | | ✅ | humans |
 | `docs/architecture/` | **This audit.** New in this phase. | | ✅ | partly | ✅ | humans |
 | `examples/`, `assets/`, `third_party/` | Upstream leftovers; `third_party/` is a submodule area (`.gitmodules`). | UNKNOWN | | | ✅ | UNKNOWN |
 | `pyproject.toml` | Package metadata, deps, 10 console scripts. | ✅ | | | ✅ | pip/uv |
@@ -141,8 +142,8 @@ The most-imported package. Nothing here knows about a specific robot or task.
   cuRobo URDF; `OPENING_CHAIN` (10 joints, load-bearing order), `build_h2_opening_kinematics`,
   `_KINEMATICS_CACHE`.
 - **`planning/casadi_collision.py`** — sphere self-collision constraints; `_SPHERE_CACHE`.
-- **`planning/h2_door_opening.py`** — the NLP: `plan_opening`, `plan_retreat`, `_solve_cartesian_line`,
-  `OpeningPlan`, `RetreatPlan`.
+- **`planning/h2_door_opening.py`** — the opening NLP: `plan_opening`,
+  `_solve_cartesian_line`, and `OpeningPlan`.
 
 This package is **H2-specific despite its generic name**; `simple.mp` is the generic (cuRobo) planner.
 

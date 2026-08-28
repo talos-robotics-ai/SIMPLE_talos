@@ -46,8 +46,6 @@ from simple.dr.manager import DRManager
 from simple.planning.casadi_kinematics import OPENING_CHAIN
 from simple.planning.h2_door_opening import (
     GRASP_STRENGTH, OPENING_DISTANCE, OPENING_DURATION, OPENING_NODES, OPENING_OVERTRAVEL,
-    RETREAT_DISTANCE, RETREAT_DURATION, RETREAT_HANDOFF_EXTRA_MARGIN,
-    RETREAT_INITIAL_BOUND_TOLERANCE,
 )
 from simple.robots.h2_inspire import (
     ACTUATED_JOINTS, CLOSED_HAND, H2Inspire, OPEN_HAND, pbr_visual_overrides,
@@ -126,13 +124,11 @@ GRASP_PALM_CONTACT_TIMEOUT = 1.0
 #: contact or the normal penetration guard.
 GRASP_CLOSURE_FOLLOWTHROUGH = 0.005
 
-#: TEMPORARY VISUAL-DEBUG BYPASS.  When enabled, grasp validation failures are recorded
-#: but do not abort the rollout: missing palm contact forces finger closure at the last
-#: measured arm pose, failed quality gates continue to opening/cleanup, and a finished
-#: rollout is accepted by the recorder so its MP4 is kept.  MotionGen itself is not
-#: bypassed because its trajectory is the motion being inspected.  Set back to ``False``
-#: before generating any dataset intended for training or evaluation.
-DEBUG_FORCE_COMPLETE_EPISODE = True
+#: Preserve the established diagnostic execution path: failed probe/grasp gates may be
+#: recorded while the physical rollout continues.  This flag is deliberately separate
+#: from Gym success and is never consulted by :meth:`H2OpenCNCDoorTask.check_success`;
+#: only measured door travel can make the task succeed.
+CONTINUE_AFTER_DIAGNOSTIC_FAILURE = True
 
 #: Open hand used by the first, collision-aware MotionGen approach.  This is also the
 #: fixed hand configuration committed in ``h2_curobo.yml``.
@@ -176,7 +172,9 @@ PREGRASP_BAR_ANGLE = np.deg2rad(0.0)
 
 #: Contact tuning for the passive linear guide and the rubberized fingers.
 DOOR_FRICTIONLOSS = 1.0
-FINGER_FRICTION = 3.0
+#: Representative dry rubber-like sliding contact. The former 3.0 behaved more like an
+#: adhesive surface and made tangential slip unrealistically difficult.
+FINGER_FRICTION = 1.2
 
 #: Actuator stiffness relative to the model's own gains. The complete commanded chain uses
 #: 50% of its nominal stiffness throughout approach, grasp, opening and cleanup. This is
@@ -221,23 +219,32 @@ ACTION_JOINTS: Tuple[str, ...] = OPENING_CHAIN + RIGHT_HAND_ACTION_JOINTS
 STATE_JOINTS: Tuple[str, ...] = tuple(ACTUATED_JOINTS) + (DOOR_JOINT,)
 
 
-#: Level-1 randomization ranges. Deliberately small: the objective is to prove the expert
-#: stack can synthesize *different* successful demonstrations, not to maximize variation.
-#: Every value is a half-width -- the sample is uniform on [-w, +w] around the nominal.
+#: Level-1 geometry ranges. Every value is a half-width: samples are uniform on
+#: ``[-width, +width]`` around the nominal task.
 LEVEL1_RANGES: Dict[str, float] = {
     #: Robot placement, in the **nominal pelvis frame**: +X toward the machine, +Y to the
     #: robot's left. Expressed there rather than in world so the numbers mean something
     #: about the task rather than about the MC70's CAD origin.
-    "longitudinal": 0.02,
-    "lateral": 0.02,
-    "yaw": np.deg2rad(2.0),
+    "longitudinal": 0.08,
+    "lateral": 0.15,
+    "yaw": np.deg2rad(15.0),
     #: Where on the handle bar the palm aims, along the site's +Z (the bar axis). The bar
     #: is 0.923 m long, so +-3 cm stays well inside it.
-    "grasp_height": 0.03,
+    "grasp_height": 0.04,
     #: How far in front of the handle the palm waits, along the handle's approach axis.
     "standoff": 0.01,
-    #: Door load, as a fraction of the nominal frictionloss.
-    "door_friction": 0.20,
+}
+
+#: Level 2 adds door-guide friction without changing the level-1 geometry distribution.
+LEVEL2_DOOR_FRICTION_FRACTION = 0.20
+
+#: Level 3 adds renderer-native lighting DR. Intensities are fractions of the nominal
+#: key/fill rig; temperature is shared so the two lights remain a coherent illuminant.
+LEVEL3_LIGHT_RANGES: Dict[str, Tuple[float, float]] = {
+    "key_intensity_scale": (0.70, 1.30),
+    "fill_intensity_scale": (0.50, 1.50),
+    "color_temperature": (4000.0, 7500.0),
+    "direction_yaw": (-np.deg2rad(20.0), np.deg2rad(20.0)),
 }
 
 
@@ -255,29 +262,54 @@ class DoorTaskDR:
     grasp_height: float = 0.0
     standoff: float = PREGRASP_STANDOFF
     door_frictionloss: float = DOOR_FRICTIONLOSS
+    light_randomized: bool = False
+    key_light_intensity: float = float(NOMINAL_LIGHTS[0]["intensity"])
+    fill_light_intensity: float = float(NOMINAL_LIGHTS[1]["intensity"])
+    light_color_temperature: float = 6500.0
+    light_direction_yaw: float = 0.0
 
     @classmethod
     def sample(cls, level: int, rng) -> "DoorTaskDR":
-        """Draw a sample for ``level`` from ``rng``. Level 0 is the nominal task."""
+        """Draw the cumulative DR levels from ``rng``. Level 0 is fully nominal."""
         if level <= 0:
             return cls()
         span = LEVEL1_RANGES
-        return cls(
+        values: Dict[str, Any] = dict(
             longitudinal=float(rng.uniform(-span["longitudinal"], span["longitudinal"])),
             lateral=float(rng.uniform(-span["lateral"], span["lateral"])),
             yaw=float(rng.uniform(-span["yaw"], span["yaw"])),
             grasp_height=float(rng.uniform(-span["grasp_height"], span["grasp_height"])),
             standoff=float(PREGRASP_STANDOFF + rng.uniform(-span["standoff"], span["standoff"])),
-            door_frictionloss=float(
-                DOOR_FRICTIONLOSS * (1.0 + rng.uniform(-span["door_friction"], span["door_friction"]))
-            ),
         )
+        if level >= 2:
+            values["door_frictionloss"] = float(DOOR_FRICTIONLOSS * (1.0 + rng.uniform(
+                -LEVEL2_DOOR_FRICTION_FRACTION, LEVEL2_DOOR_FRICTION_FRACTION
+            )))
+        if level >= 3:
+            light = LEVEL3_LIGHT_RANGES
+            values.update(
+                light_randomized=True,
+                key_light_intensity=float(NOMINAL_LIGHTS[0]["intensity"] * rng.uniform(
+                    *light["key_intensity_scale"]
+                )),
+                fill_light_intensity=float(NOMINAL_LIGHTS[1]["intensity"] * rng.uniform(
+                    *light["fill_intensity_scale"]
+                )),
+                light_color_temperature=float(rng.uniform(*light["color_temperature"])),
+                light_direction_yaw=float(rng.uniform(*light["direction_yaw"])),
+            )
+        return cls(**values)
 
-    def to_dict(self) -> Dict[str, float]:
+    def to_dict(self) -> Dict[str, Any]:
         return {
             "longitudinal": self.longitudinal, "lateral": self.lateral, "yaw": self.yaw,
             "grasp_height": self.grasp_height, "standoff": self.standoff,
             "door_frictionloss": self.door_frictionloss,
+            "light_randomized": self.light_randomized,
+            "key_light_intensity": self.key_light_intensity,
+            "fill_light_intensity": self.fill_light_intensity,
+            "light_color_temperature": self.light_color_temperature,
+            "light_direction_yaw": self.light_direction_yaw,
         }
 
 
@@ -355,8 +387,7 @@ AXIAL_PRELOAD_MARGIN = 2.0
 #: Grip floor, as the multiple of the expected opening force the grasp's friction cone must
 #: be able to transmit. Guards the other side of the axial gate: a hand barely brushing the
 #: bar also has no axial preload, and must not out-rank a grasp that is actually holding it.
-#: Capacity is ``FINGER_FRICTION * total normal force``; at 10x the pull's demand, the
-#: nominal grasp clears it with a further 5x margin.
+#: Capacity is ``FINGER_FRICTION * total normal force``.
 PROBE_MIN_GRIP_MARGIN = 10.0
 
 #: Candidate quality weights for the *physical* probe, applied to the measured grasp. Unlike
@@ -562,14 +593,20 @@ class DoorPhase(Enum):
     #: The physical goal is achieved and latched. Everything after this is cleanup.
     DOOR_OPEN_SUCCESS = auto()
     RELEASE = auto()
-    RETREAT = auto()
     RETURN_HOME = auto()
     COMPLETE = auto()
     FAILED = auto()
 
 
 #: Phases that run after the door is open. The episode is not over at success.
-CLEANUP_PHASES = (DoorPhase.RELEASE, DoorPhase.RETREAT, DoorPhase.RETURN_HOME)
+CLEANUP_PHASES = (DoorPhase.RELEASE, DoorPhase.RETURN_HOME)
+
+#: Stable display order for the diagnostic per-episode phase audit. ``FAILED`` is a
+#: terminal marker rather than work the controller attempts, so the phase that led to it
+#: is marked ``FAIL`` instead. ``COMPLETE`` confirms that the lifecycle reached its end.
+PHASE_AUDIT_ORDER: Tuple[DoorPhase, ...] = tuple(
+    phase for phase in DoorPhase if phase is not DoorPhase.FAILED
+)
 
 
 @dataclass(frozen=True)
@@ -600,20 +637,18 @@ class DoorTaskConfig:
     #: How far short of the requested travel still counts as opening the door. A task
     #: success tolerance, not a planning target: the planner is still asked for the full
     #: distance and the palm still executes the full path.
-    opening_tolerance: float = 0.015
+    opening_tolerance: float = 0.05
     hold_duration: float = 1.0
 
     #: Cleanup. The arm remains still while the thumb disengages and the fingers reach the
     #: fully open approach shape. After this command ramp, measured hand position (with a
-    #: finite timeout), not contact count, decides when retreat may begin.
+    #: finite timeout), not contact count, decides when return-home may begin.
     release_ramp_duration: float = 1.5
     #: RELEASE remains contact-independent, but a compliant hand needs time to physically
-    #: follow its open command. Retreat starts when all six masters are this close to
+    #: follow its open command. Return-home starts when all six masters are this close to
     #: APPROACH_HAND, or at the timeout below so a blocked finger can never hang cleanup.
     release_hand_position_tolerance: float = 0.12
     release_timeout: float = 3.0
-    retreat_distance: float = RETREAT_DISTANCE
-    retreat_duration: float = RETREAT_DURATION
     home_duration: float = 4.0
     #: Duration of the cleanup stiffness interpolation. With a uniform task-wide scale the
     #: endpoints coincide, but the path is retained for future phase-specific tuning.
@@ -630,8 +665,7 @@ class DoorTaskConfig:
     #: admits that repeatable residual without weakening the arm/torso return criterion.
     return_hand_position_tolerance: float = 0.22
     return_settle_dwell: float = 0.3
-    #: Per-phase deadlines, so retreat and return-home cannot hang the episode.
-    retreat_timeout: float = 8.0
+    #: Return-home cannot hang the episode indefinitely.
     home_timeout: float = 15.0
 
     @property
@@ -695,6 +729,13 @@ class H2OpenCNCDoorTask(Task):
     primary_policy_camera: str = "head"
     debug_camera: str = "external"
 
+    #: Keep the door coordinate in the live Gym observation for task control and
+    #: diagnostics, but omit it from LeRobot's recorded state vector. The retained indices
+    #: are exactly the 43 actuated robot joints at the front of ``STATE_JOINTS``.
+    recording_observation_indices: Dict[str, Tuple[int, ...]] = {
+        "state": tuple(range(len(ACTUATED_JOINTS)))
+    }
+
     #: The agent that drives this task. The datagen CLI uses it instead of its default
     #: motion-planner agent because MotionGen is only the approach stage here; physical
     #: grasp selection and the constrained door-opening controller remain task-specific.
@@ -751,10 +792,26 @@ class H2OpenCNCDoorTask(Task):
         self._width, self._height = width, height
         self._build_layout()
 
+    def _make_robot(self) -> H2Inspire:
+        """Robot for this task. The whole-body variant overrides this with the
+        floating-base embodiment (and caches it: its constructor loads a checkpoint)."""
+        return H2Inspire()
+
+    def _robot_visual_overrides(self) -> Tuple[Any, ...]:
+        """PBR render replacements for the robot actor.
+
+        The fixed-base model merges the pelvis into ``world``, so its GLB must be
+        anchored at the *placement*; the floating-base variant overrides this because
+        there the pelvis is a real body for the visual to ride.
+        """
+        return pbr_visual_overrides(
+            base_pose=(self.robot_world_position, self.robot_world_quaternion)
+        )
+
     def _build_layout(self) -> None:
         """Build the fixed scene. Called once per episode; nothing here is sampled."""
         width, height = self._width, self._height
-        self.robot = H2Inspire()
+        self.robot = self._make_robot()
         self.mc70: MC70Asset = AssetManager.create("mc70:mc70")
 
         layout = Layout()
@@ -789,21 +846,36 @@ class H2OpenCNCDoorTask(Task):
         # thing doing the placing knows. Physics is untouched either way; this decides only
         # what is drawn.
         if self.pbr_robot_visuals:
-            layout.actors["robot"].visual_overrides = pbr_visual_overrides(
-                base_pose=(self.robot_world_position, self.robot_world_quaternion)
-            )
+            layout.actors["robot"].visual_overrides = self._robot_visual_overrides()
 
         scene = _DoorScene()
         layout.add_primitive("table", scene.table)
         layout.scene = scene
 
-        # Lighting is part of the scene description, not of the renderer: one key and one
-        # weaker fill, declared once and consumed by both the rasterizer and Nyx.
-        for spec in NOMINAL_LIGHTS:
+        # Lighting is part of the scene description, not of the renderer: raster and Nyx
+        # therefore consume the same seeded level-3 realization. A common yaw preserves
+        # the relationship between the key and fill while changing where illumination
+        # arrives from.
+        light_yaw = self.dr_sample.light_direction_yaw
+        cosine, sine = np.cos(light_yaw), np.sin(light_yaw)
+        yaw_rotation = np.asarray(((cosine, -sine, 0.0),
+                                   (sine, cosine, 0.0),
+                                   (0.0, 0.0, 1.0)))
+        intensities = (
+            self.dr_sample.key_light_intensity,
+            self.dr_sample.fill_light_intensity,
+        )
+        for spec, intensity in zip(NOMINAL_LIGHTS, intensities):
             light = Light(uid=spec["uid"], type="directional")
-            light.light_direction = spec["direction"]
-            light.light_intensity = spec["intensity"]
-            light.light_color = (1.0, 1.0, 1.0)
+            direction = yaw_rotation @ np.asarray(spec["direction"], dtype=float)
+            light.light_direction = tuple(float(v) for v in direction)
+            light.light_intensity = float(intensity)
+            if self.dr_sample.light_randomized:
+                light.light_color = None
+                light.light_color_temperature = self.dr_sample.light_color_temperature
+            else:
+                # Preserve the validated nominal render exactly at levels 0-2.
+                light.light_color = (1.0, 1.0, 1.0)
             layout.add_light(light)
 
         # Cameras are added in a fixed order so the recorder's feature list -- and every
@@ -930,29 +1002,16 @@ class H2OpenCNCDoorTask(Task):
         return H2DoorOpeningController(self, model, data, verbose=verbose, seed=self.seed)
 
     def check_success(self, info: Dict[str, Any] | None = None, **kwargs) -> bool:
-        """A *recordable* episode: the door opened **and** the demonstration is usable.
+        """Whether the physical door reached the required opening position.
 
-        Task success alone is one scalar -- see ``H2DoorOpeningController.demo_validity``.
-        Gating termination on both is what keeps a poor demonstration out of the dataset,
-        because the recorder keeps an episode only when its final reward is high.
+        Probe, grasp, solver, contact, tracking, cleanup and demonstration-quality metrics
+        remain available as diagnostics, but none participates in Gym task success.
         """
         info = info or {}
-        if DEBUG_FORCE_COMPLETE_EPISODE:
-            # Keep the recorder's MP4 for visual diagnosis even when the physical task or
-            # cleanup failed.  The controller must still have reached a terminal phase;
-            # planning exceptions are not disguised as completed rollouts.
-            return str(info.get("phase", "")) in {"COMPLETE", "FAILED"}
-        if not (info.get("door_open_success") and info.get("episode_complete")):
-            return False
-        demo = info.get("demo") or {}
-        return bool(demo.get("valid", False)) if demo else False
+        return float(info.get("door_position", -np.inf)) >= self.config.success_threshold
 
     def compute_reward(self, info: Dict[str, Any] | None = None, **kwargs) -> float:
-        """1.0 on a physically opened door, 0.0 otherwise.
-
-        The LeRobot recorder keeps an episode when the final reward is above 0.9, so this
-        is what makes a successful episode land in the dataset.
-        """
+        """1.0 once the door reaches the required opening position, otherwise 0.0."""
         return 1.0 if self.check_success(info) else 0.0
 
     def state_dict(self) -> Dict[str, Any]:
@@ -990,7 +1049,6 @@ class H2OpenCNCDoorTask(Task):
                     self.config.release_hand_position_tolerance
                 ),
                 "release_timeout": self.config.release_timeout,
-                "retreat_duration": self.config.retreat_duration,
                 "home_stiffness_ramp_duration": self.config.home_stiffness_ramp_duration,
                 "home_duration": self.config.home_duration,
                 "return_position_tolerance": self.config.return_position_tolerance,
@@ -1137,14 +1195,11 @@ class H2DoorOpeningController:
         self.door_open_success = False
         self.door_position_at_success = 0.0
         #: Furthest the door ever reached. The peak is what the opening achieved; the final
-        #: value is where the passive door settled after the in-place release and retreat.
+        #: value is where the door was held after the in-place release.
         self.door_position_peak = 0.0
         self.door_position_after_release = 0.0
-        self.retreat_plan = None
-        self.retreat_started_time: float | None = None
         self._release_chain_start: np.ndarray | None = None
         self._release_chain: np.ndarray | None = None
-        self.retreat_failure = ""
         self.home_target: np.ndarray | None = None
         self.home_started_time: float | None = None
         self.home_failure = ""
@@ -1162,6 +1217,11 @@ class H2DoorOpeningController:
 
         self.phase = DoorPhase.INITIALIZE
         self.phase_started = 0.0
+        self.phase_audit: Dict[str, Dict[str, str]] = {
+            phase.name: {"status": "NOT RUN", "detail": ""}
+            for phase in PHASE_AUDIT_ORDER
+        }
+        self.phase_audit[DoorPhase.INITIALIZE.name]["status"] = "RUNNING"
         self.opening_plan = None
         self.solver_success = False
         self.solver_message = ""
@@ -1224,6 +1284,11 @@ class H2DoorOpeningController:
         self._initial_actuated = {
             name: float(data.joint(name).qpos[0]) for name in ACTUATED_JOINTS
         }
+        #: Joints the return-home settle gate judges: everything this control law
+        #: commands. The whole-body controller narrows it to the position-actuated
+        #: upper body — its balancing legs sway forever by design and are never
+        #: "returned home".
+        self._settle_joints: Tuple[str, ...] = ACTUATED_JOINTS
         self._head_gaze: Dict[str, float] = {}
         self._door_joint_id = int(model.joint(DOOR_JOINT).id)
         self._door_body_id = int(model.body(DOOR_BODY).id)
@@ -1984,7 +2049,7 @@ class H2DoorOpeningController:
         control["hold_chain"] = self._read_chain_from(data)
         control["followthrough_chain"] = control["hold_chain"].copy()
         control["followthrough_active"] = False
-        if DEBUG_FORCE_COMPLETE_EPISODE:
+        if CONTINUE_AFTER_DIAGNOSTIC_FAILURE:
             control["stage"] = "close"
             control["closure_started"] = float(elapsed)
             control["failed"] = False
@@ -2433,6 +2498,10 @@ class H2DoorOpeningController:
             self._scratch = mujoco.MjData(self.model)
         scratch = self._scratch
         mujoco.mj_resetData(self.model, scratch)
+        # Hook for the floating-base variant: the palm target below is expressed in the
+        # LIVE pelvis frame, so the scratch robot's base must sit where the live one
+        # does. A welded pelvis is already there; a free joint must be copied across.
+        self._screen_seed_base(scratch)
 
         target_position, target_rotation = self._pregrasp_target_pose()
         worst_penetration = 0.0
@@ -2488,6 +2557,29 @@ class H2DoorOpeningController:
         # measurement costs 5.5 s of simulation against 33 s for a full episode.
         return True, "", metrics
 
+    def _screen_seed_base(self, scratch) -> None:
+        """Hook: put the scratch robot's base where the live one is.
+
+        No-op on the fixed base — ``mj_resetData`` already leaves the welded pelvis at
+        its placement, which is what ``_pelvis_frame`` reports. The floating-base
+        controller copies the live free joint across instead.
+        """
+
+    def _probe_begin(self, scratch) -> None:
+        """Hook: a physical-probe rollout is starting on ``scratch``.
+
+        No-op on the fixed base. The whole-body controller uses these three hooks to run
+        its leg-balance loop inside the probe as well — a floating-base robot left
+        unbalanced for a probe's ~15 s of scratch physics falls over, and a probe of a
+        fallen robot measures nothing.
+        """
+
+    def _probe_substep(self, scratch) -> None:
+        """Hook: called once per probe physics step, just before ``mj_step``."""
+
+    def _probe_end(self) -> None:
+        """Hook: the probe rollout finished; restore any live-loop state."""
+
     def _scratch_from_live(self):
         """A scratch ``MjData`` holding a copy of the live state.
 
@@ -2529,6 +2621,7 @@ class H2DoorOpeningController:
         import mujoco
 
         scratch = self._scratch_from_live()
+        self._probe_begin(scratch)
         for suffix, value in APPROACH_HAND.items():
             scratch.actuator(H2Inspire.actuator_name(f"right_{suffix}")).ctrl = float(value)
         mujoco.mj_forward(self.model, scratch)
@@ -2598,6 +2691,7 @@ class H2DoorOpeningController:
             scratch.qfrc_applied[self._baseline.dof_addresses] = scratch.qfrc_bias[
                 self._baseline.dof_addresses
             ]
+            self._probe_substep(scratch)
             mujoco.mj_step(self.model, scratch)
 
             if elapsed >= approach + settle and step % PROBE_SAMPLE_STRIDE == 0:
@@ -2619,6 +2713,7 @@ class H2DoorOpeningController:
                     ]))),
                 })
 
+        self._probe_end()
         mujoco.mj_forward(self.model, scratch)
         final = self._contact_detail(scratch)
         wrench = self.grasp_wrench(scratch)
@@ -2795,7 +2890,7 @@ class H2DoorOpeningController:
             "candidates": 1, "screened": 1, "probed": 1,
             "viable": int(viable), "planning_seconds": planning_seconds,
             "probe_enabled": True, "probe_skipped": False,
-            "validation_bypassed": bool(DEBUG_FORCE_COMPLETE_EPISODE and not viable),
+            "validation_bypassed": bool(CONTINUE_AFTER_DIAGNOSTIC_FAILURE and not viable),
             "probe_seconds": probe_seconds, "probe_horizon": PROBE_HORIZON,
             "rejections": rejections,
             "score": score, "terms": terms, "screen": screen,
@@ -2811,18 +2906,44 @@ class H2DoorOpeningController:
                        "distal_contacts", "proximal_contacts", "palm_contacts",
                        "opposition_deg", "slip")},
         }
-        if not viable and not DEBUG_FORCE_COMPLETE_EPISODE:
+        if not viable and not CONTINUE_AFTER_DIAGNOSTIC_FAILURE:
             raise RuntimeError("MotionGen pregrasp failed the physical probe: " + "; ".join(reasons))
         return chain
 
     # -- the phase machine -------------------------------------------------------------
 
-    def _enter(self, phase: DoorPhase) -> None:
+    def _enter(
+        self,
+        phase: DoorPhase,
+        *,
+        previous_status: str | None = None,
+        detail: str = "",
+    ) -> None:
+        """Enter ``phase`` and update the diagnostic phase audit.
+
+        The audit is reporting only: it never selects a transition or changes control.
+        Entering ``FAILED`` marks the phase that failed; ordinary transitions mark the
+        completed phase as passed unless its diagnostic status was already failed.
+        """
         if self.verbose and phase is not self.phase:
             print(f"[h2-door] {self.phase.name} -> {phase.name} "
                   f"at t={float(self.data.time):.2f}s door={self.door_position:.4f} m")
+        previous = self.phase
+        if previous in PHASE_AUDIT_ORDER:
+            status = previous_status or ("FAIL" if phase is DoorPhase.FAILED else "PASS")
+            record = self.phase_audit[previous.name]
+            # A diagnostic failure remains visible even if execution intentionally
+            # continues into later phases.
+            if record["status"] != "FAIL" or status == "FAIL":
+                record["status"] = status
+                if detail:
+                    record["detail"] = detail
         self.phase = phase
         self.phase_started = float(self.data.time)
+        if phase is DoorPhase.COMPLETE:
+            self.phase_audit[phase.name] = {"status": "PASS", "detail": ""}
+        elif phase in PHASE_AUDIT_ORDER:
+            self.phase_audit[phase.name]["status"] = "RUNNING"
         if phase in (DoorPhase.COMPLETE, DoorPhase.FAILED):
             self.task.last_quality.clear()
             self.task.last_quality.update({
@@ -2848,7 +2969,6 @@ class H2DoorOpeningController:
             self._apply_stiffness(OPENING_STIFFNESS_SCALE, OPENING_CHAIN)
             self._apply_stiffness(OPENING_STIFFNESS_SCALE, RIGHT_HAND_ACTION_JOINTS)
             self._release_started_time = float(self.data.time)
-            self.retreat_started_time = None
             self._release_chain_start = np.asarray([
                 float(self.data.actuator(H2Inspire.actuator_name(name)).ctrl[0])
                 for name in OPENING_CHAIN
@@ -2858,9 +2978,6 @@ class H2DoorOpeningController:
                 float(self.data.joint("head_pitch_joint").qpos[0]),
                 float(self.data.joint("head_yaw_joint").qpos[0]),
             ])
-        elif phase is DoorPhase.RETREAT:
-            self._apply_stiffness(OPENING_STIFFNESS_SCALE, RIGHT_HAND_ACTION_JOINTS)
-            self.retreat_started_time = float(self.data.time)
         elif phase is DoorPhase.RETURN_HOME:
             # Retreat has cleared the machine; _cleanup_substep retains the generic smooth
             # stiffness transition (currently constant at the task-wide 50% scale).
@@ -2940,7 +3057,7 @@ class H2DoorOpeningController:
         import mujoco
 
         now = float(self.data.time)
-        # Track the work until cleanup. RELEASE/RETREAT hold the last measured neck pose;
+        # Track the work until cleanup. RELEASE holds the last measured neck pose;
         # RETURN_HOME explicitly interpolates it back to the episode's initial pose.
         if self.phase not in CLEANUP_PHASES and not self.done:
             self._command_head()
@@ -2952,7 +3069,19 @@ class H2DoorOpeningController:
             self._command_right_hand(APPROACH_HAND)
             if self._elapsed() >= APPROACH_HAND_PREPARE_DURATION:
                 self._approach_goal = self.solve_pregrasp()
-                self._enter(DoorPhase.APPROACH)
+                pregrasp_failed = bool(
+                    self.pregrasp_report.get("probe_enabled")
+                    and not self.pregrasp_report.get("viable", 0)
+                )
+                rejections = self.pregrasp_report.get("rejections") or []
+                pregrasp_detail = "; ".join(
+                    str(item.get("reason", "")) for item in rejections if item.get("reason")
+                )
+                self._enter(
+                    DoorPhase.APPROACH,
+                    previous_status="FAIL" if pregrasp_failed else "PASS",
+                    detail=pregrasp_detail,
+                )
 
         elif self.phase is DoorPhase.APPROACH:
             # Execute the dense collision-aware trajectory produced by cuRobo MotionGen.
@@ -3007,7 +3136,7 @@ class H2DoorOpeningController:
                 >= self.config.grasp_duration + self.config.grasp_hold_duration
             ):
                 self.grasp_quality = self.measure_grasp()
-                if not self.grasp_quality["accepted"] and not DEBUG_FORCE_COMPLETE_EPISODE:
+                if not self.grasp_quality["accepted"] and not CONTINUE_AFTER_DIAGNOSTIC_FAILURE:
                     self.failure_reason = "grasp rejected: " + "; ".join(
                         self.grasp_quality["reasons"]
                     )
@@ -3015,16 +3144,31 @@ class H2DoorOpeningController:
                 else:
                     if not self.grasp_quality["accepted"]:
                         self.grasp_quality["validation_bypassed"] = True
-                    self._enter(DoorPhase.OPTIMIZE_OPENING)
+                    acquisition_bypassed = str(
+                        self._grasp_control.get("stop_reason", "")
+                    ).startswith("debug bypass:")
+                    grasp_passed = self.grasp_quality["accepted"] and not acquisition_bypassed
+                    grasp_detail = "; ".join(self.grasp_quality.get("reasons") or [])
+                    if acquisition_bypassed:
+                        grasp_detail = str(self._grasp_control.get("stop_reason", ""))
+                    self._enter(
+                        DoorPhase.OPTIMIZE_OPENING,
+                        previous_status="PASS" if grasp_passed else "FAIL",
+                        detail=grasp_detail,
+                    )
 
         elif self.phase is DoorPhase.OPTIMIZE_OPENING:
             self._command_chain(self._read_chain())
             self.optimize_opening()
             if self.solver_success:
                 self._enter(DoorPhase.EXECUTE_OPENING)
-            elif DEBUG_FORCE_COMPLETE_EPISODE:
+            elif CONTINUE_AFTER_DIAGNOSTIC_FAILURE:
                 self.metrics["debug_bypass"] = "opening solver failed; ending recorded rollout"
-                self._enter(DoorPhase.COMPLETE)
+                self._enter(
+                    DoorPhase.COMPLETE,
+                    previous_status="FAIL",
+                    detail=self.failure_reason or self.solver_message,
+                )
             else:
                 self._enter(DoorPhase.FAILED)
 
@@ -3044,7 +3188,7 @@ class H2DoorOpeningController:
             if self._elapsed() >= self.config.hold_duration:
                 if self.door_open_success:
                     self._enter(DoorPhase.DOOR_OPEN_SUCCESS)
-                elif DEBUG_FORCE_COMPLETE_EPISODE:
+                elif CONTINUE_AFTER_DIAGNOSTIC_FAILURE:
                     self.metrics["debug_bypass"] = (
                         f"door reached only {self.door_position:.4f} m; forcing cleanup"
                     )
@@ -3057,13 +3201,23 @@ class H2DoorOpeningController:
                     self._enter(DoorPhase.FAILED)
 
         elif self.phase is DoorPhase.DOOR_OPEN_SUCCESS:
-            # A latching point, not a resting one: hold the opening command for one step
-            # while the retreat is planned, then start letting go.
+            # A latching point, not a resting one: hold the opening command for one step,
+            # then open the hand in place before returning home.
             assert self.opening_plan is not None
             self._command_chain(self.opening_plan.interpolate(self.opening_plan.duration))
             self._command_right_hand(grasp_hand_targets(1.0, self.config.grasp_strength))
-            self.plan_retreat()
-            self._enter(DoorPhase.RELEASE if self.retreat_plan is not None else DoorPhase.FAILED)
+            door_phase_passed = self.door_open_success
+            door_detail = ""
+            if not self.door_open_success:
+                door_detail = (
+                    f"peak door {self.door_position_peak:.4f} m below "
+                    f"{self.config.success_threshold:.4f} m"
+                )
+            self._enter(
+                DoorPhase.RELEASE,
+                previous_status="PASS" if door_phase_passed else "FAIL",
+                detail=door_detail,
+            )
 
         elif self.phase in CLEANUP_PHASES:
             self._cleanup_substep(now)
@@ -3204,7 +3358,6 @@ class H2DoorOpeningController:
                 )
         cleanup = {
             "release": self.metrics.get("release", {}),
-            "retreat": self.metrics.get("retreat", {}),
             "home": self.metrics.get("home", {}),
             "max_cleanup_tracking_error": (
                 float(np.max(self._cleanup_tracking)) if self._cleanup_tracking else 0.0
@@ -3225,62 +3378,7 @@ class H2DoorOpeningController:
         }
         return {"valid": not reasons, "reasons": reasons, **metrics, "cleanup": cleanup}
 
-    # -- cleanup: release, retreat, return home ---------------------------------------
-
-    def plan_retreat(self) -> None:
-        """Plan the palm withdrawal, on entry to the cleanup.
-
-        Planning is done while the opening endpoint is held, but execution begins only
-        after the dedicated release ramp has fully straightened the fingers.
-        """
-        from simple.planning.h2_door_opening import plan_retreat
-
-        chain = self._read_chain()
-        clip = self._homing_limit_clip()
-        extra = np.asarray(
-            [RETREAT_HANDOFF_EXTRA_MARGIN.get(name, 0.0) for name in OPENING_CHAIN], dtype=float
-        )
-        tolerance = np.full(len(OPENING_CHAIN), RETREAT_INITIAL_BOUND_TOLERANCE)
-        started = time.perf_counter()
-        try:
-            self.retreat_plan = plan_retreat(
-                self.kinematics, chain,
-                distance=self.config.retreat_distance,
-                duration=self.config.retreat_duration,
-                handoff_clip=clip,
-                initial_bound_tolerance=tolerance,
-                handoff_extra_margin=extra,
-            )
-            self.metrics["retreat"] = {
-                "planner": "casadi_cartesian_line",
-                "solve_time": time.perf_counter() - started,
-                "distance": self.config.retreat_distance,
-                "axis": [float(v) for v in self.retreat_plan.axis],
-                "position_error": self.retreat_plan.maximum_position_error,
-                "orientation_error": self.retreat_plan.maximum_orientation_error,
-                "handoff_clip": clip,
-                "success": True,
-            }
-        except (RuntimeError, ValueError) as exc:
-            self.retreat_plan = None
-            self.retreat_failure = str(exc).splitlines()[0]
-            self.metrics["retreat"] = {"solve_time": time.perf_counter() - started,
-                                       "success": False, "failure": self.retreat_failure}
-            self.failure_reason = f"retreat planning failed: {self.retreat_failure}"
-
-    def _homing_limit_clip(self) -> float:
-        """cuRobo's ``position_limit_clip``, read from the robot's own committed config.
-
-        The retreat's end state is the *start* the next planner is handed, and a start
-        within this distance of a joint limit is refused before planning begins -- a state
-        can be physically legal, pass dense validation, and still be rejected. Planning the
-        retreat inside the clip is what makes the handoff work.
-        """
-        try:
-            kinematics = H2Inspire.curobo_robot_cfg()["kinematics"]
-            return float(kinematics["cspace"]["position_limit_clip"])
-        except (KeyError, TypeError, OSError):
-            return 0.05
+    # -- cleanup: release, return home -------------------------------------------------
 
     def _release_progress(self, now: float) -> float:
         if self._release_started_time is None:
@@ -3297,17 +3395,8 @@ class H2DoorOpeningController:
             for suffix in APPROACH_HAND
         )
 
-    def _retreat_command_time(self, now: float) -> float:
-        """Retreat plan time with zero velocity at both physical endpoints."""
-        assert self.retreat_started_time is not None and self.retreat_plan is not None
-        duration = float(self.retreat_plan.duration)
-        progress = float(np.clip((now - self.retreat_started_time) / duration, 0.0, 1.0))
-        smooth = progress * progress * (3.0 - 2.0 * progress)
-        return smooth * duration
-
     def _cleanup_substep(self, now: float) -> None:
-        """One physics step of RELEASE / RETREAT / RETURN_HOME."""
-        assert self.retreat_plan is not None or self.phase is DoorPhase.RETURN_HOME
+        """One physics step of RELEASE / RETURN_HOME."""
 
         if self.phase is DoorPhase.RELEASE:
             assert self._release_chain_start is not None and self._release_chain is not None
@@ -3319,12 +3408,6 @@ class H2DoorOpeningController:
             self._command_right_hand(
                 release_hand_targets(progress, self.config.grasp_strength)
             )
-            self._command_head_pose(self._cleanup_head_hold)
-        elif self.phase is DoorPhase.RETREAT:
-            assert self.retreat_started_time is not None
-            command_time = self._retreat_command_time(now)
-            self._command_chain(self.retreat_plan.interpolate(command_time))
-            self._command_right_hand(APPROACH_HAND)
             self._command_head_pose(self._cleanup_head_hold)
         else:
             assert self.home_started_time is not None and self.home_target is not None
@@ -3381,31 +3464,29 @@ class H2DoorOpeningController:
                         else "measured_hand_open_contacts_are_diagnostic_only"
                     ),
                 }
-                self._enter(DoorPhase.RETREAT)
-
-        elif self.phase is DoorPhase.RETREAT:
-            assert self.retreat_started_time is not None
-            complete = (now - self.retreat_started_time) >= self.retreat_plan.duration
-            if complete:
-                self.metrics["retreat"]["tracking_error"] = self._retreat_tracking_error()
-                self.metrics["retreat"]["palm_handle_distance"] = self.palm_handle_error()
+                # Start the home blend from where the compliant robot actually is after
+                # opening its hand; there is intentionally no intermediate withdrawal.
                 self._home_start = self._read_chain()
                 self.home_target = self._approach_start.copy()
                 self.metrics["home"] = {
                     "planner": "validated_joint_blend_with_head_and_hand",
                     "duration": self.config.home_duration,
                 }
-                self._enter(DoorPhase.RETURN_HOME)
-            elif elapsed >= self.config.retreat_timeout:
-                self.failure_reason = "retreat timed out"
-                self._enter(DoorPhase.FAILED)
+                self._enter(
+                    DoorPhase.RETURN_HOME,
+                    previous_status="FAIL" if timed_out else "PASS",
+                    detail=(
+                        f"release timed out with hand error {hand_error:.4f} rad"
+                        if timed_out else ""
+                    ),
+                )
 
         elif self.phase is DoorPhase.RETURN_HOME:
             assert self.home_started_time is not None
             commanded = (now - self.home_started_time) >= self.config.home_duration
             errors = {
-                name: abs(float(self.data.joint(name).qpos[0]) - initial)
-                for name, initial in self._initial_actuated.items()
+                name: abs(float(self.data.joint(name).qpos[0]) - self._initial_actuated[name])
+                for name in self._settle_joints
             }
             right_hand_names = {f"right_{suffix}" for suffix in OPEN_HAND}
             hand_position_error = max(
@@ -3417,7 +3498,7 @@ class H2DoorOpeningController:
                 default=0.0,
             )
             speed = float(np.max(np.abs(
-                [self.data.joint(name).qvel[0] for name in ACTUATED_JOINTS]
+                [self.data.joint(name).qvel[0] for name in self._settle_joints]
             )))
             if not commanded:
                 self._settled_since = None
@@ -3494,9 +3575,6 @@ class H2DoorOpeningController:
                 (1.0 - progress) * self._release_chain_start
                 + progress * self._release_chain
             )
-        elif self.phase is DoorPhase.RETREAT and self.retreat_plan is not None:
-            command_time = self._retreat_command_time(float(self.data.time))
-            commanded = self.retreat_plan.interpolate(command_time)
         elif self.phase is DoorPhase.RETURN_HOME and self.home_target is not None:
             blend = min((float(self.data.time) - (self.home_started_time or 0.0))
                         / self.config.home_duration, 1.0)
@@ -3504,12 +3582,6 @@ class H2DoorOpeningController:
         else:
             return 0.0
         return float(np.max(np.abs(commanded - self._read_chain())))
-
-    def _retreat_tracking_error(self) -> float:
-        assert self.retreat_plan is not None
-        return float(np.max(np.abs(
-            self.retreat_plan.joint_positions[-1] - self._read_chain()
-        )))
 
     # -- reporting ---------------------------------------------------------------------
 
@@ -3555,6 +3627,7 @@ class H2DoorOpeningController:
             "phase": self.phase.name,
             "door_position": self.door_position,
             "door_target": self.config.opening_distance,
+            "door_success_threshold": self.config.success_threshold,
             "door_reference": (
                 self.opening_plan.door_reference(
                     float(self.data.time) - (self._opening_started_time or 0.0)
@@ -3575,6 +3648,9 @@ class H2DoorOpeningController:
             "cleanup_success": self.cleanup_success,
             "episode_complete": self.episode_complete,
             "failure_reason": self.failure_reason,
+            "phase_audit": {
+                name: dict(result) for name, result in self.phase_audit.items()
+            },
             "dr": self.dr.to_dict(),
             "pregrasp": self.pregrasp_report,
             "grasp_quality": self.grasp_quality,

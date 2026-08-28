@@ -14,3 +14,4 @@ from .objaverse import ObjaverseAssetManager
 from .primitive import PrimitiveAsseManager, Primitive, Box
 from .articulate import ArticulatedAssetManager
 from .mc70 import MC70Asset, MC70AssetManager
+from .mc70_cell import BremboBrakeAsset, MC70CellAsset, MC70CellAssetManager

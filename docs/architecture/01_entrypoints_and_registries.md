@@ -236,7 +236,7 @@ reuse the env/task and rebuild episode state.
 instances/factories/partials. `simple/tasks/__init__.py` imports task modules explicitly and does
 **not** import `tasks/vega_tabletop_find_n_grasp_mp.py`, so its `@TaskRegistry.register(
 "vega_tabletop_find_n_grasp_mp")` decorator never executes. Verified at runtime: after
-`import simple.tasks` the registry holds 91 task uids, and the declared-minus-live difference is
+`import simple.tasks` the registry holds 101 task uids (re-verified 2026-08-26, now including `h2_wholebody_open_cnc_door_mp`), and the declared-minus-live difference is
 exactly `{"vega_tabletop_find_n_grasp_mp"}`. Contrary to the original sentence here,
 `simple/VegaTabletopFindNGraspMP-v0` **does** reference it. Normal `import simple.envs` does not
 import the task module, so `gym.make` reaches `TaskRegistry.make` and raises `ValueError` for the
@@ -523,7 +523,7 @@ graph TD
   LAY --> GEN
   GEN -->|"renderer selection"| REND["Raster / Nyx; raytracer and batch recognized but unproved"]
   TASK -->|"make_controller()"| CTRL["H2DoorOpeningController"]
-  CTRL --> PLAN["planning/h2_door_opening.py<br/>plan_opening / plan_retreat"]
+  CTRL --> PLAN["planning/h2_door_opening.py<br/>plan_opening"]
   CTRL -->|"IKSolver"| CUROBO["curobo (module-level _IK_SOLVER)"]
   TASK -->|"agent_cls string"| AG["H2DoorAgent"]
   AG --> ENV

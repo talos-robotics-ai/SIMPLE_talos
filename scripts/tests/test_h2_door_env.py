@@ -148,6 +148,17 @@ def test_state_space_shape_and_exact_ordering():
     env.close()
 
 
+def test_recorded_state_omits_the_door_without_changing_live_state():
+    env = _make()
+    task = env.unwrapped.task
+    indices = task.recording_observation_indices["state"]
+    assert indices == tuple(range(len(ACTUATED_JOINTS)))
+    assert tuple(STATE_JOINTS[index] for index in indices) == tuple(ACTUATED_JOINTS)
+    assert DOOR_JOINT not in {STATE_JOINTS[index] for index in indices}
+    assert task.observation_space["state"].shape == (44,)
+    env.close()
+
+
 def test_camera_observation_keys_and_shapes():
     """Two streams: the body-mounted head camera and the world-mounted debug view."""
     from simple.tasks.h2_open_cnc_door import CAMERA_ORDER
@@ -174,19 +185,113 @@ def test_dr_level_zero_holds_no_randomizers():
     env.close()
 
 
+def test_phase_audit_marks_pass_failure_and_unreached_phases():
+    """Phase diagnostics report transitions without changing controller decisions."""
+    env = _make()
+    env.reset(seed=0)
+    controller = env.unwrapped.controller
+
+    assert controller.phase_audit["INITIALIZE"]["status"] == "RUNNING"
+    controller._enter(DoorPhase.APPROACH)
+    assert controller.phase_audit["INITIALIZE"]["status"] == "PASS"
+    assert controller.phase_audit["APPROACH"]["status"] == "RUNNING"
+
+    controller.failure_reason = "diagnostic test failure"
+    controller._enter(DoorPhase.FAILED, detail=controller.failure_reason)
+    assert controller.phase_audit["APPROACH"] == {
+        "status": "FAIL", "detail": "diagnostic test failure"
+    }
+    assert controller.phase_audit["GRASP"]["status"] == "NOT RUN"
+    env.close()
+
+
 # ---------------------------------------------------------------------------------------
 # Episode behaviour
 # ---------------------------------------------------------------------------------------
 
 
-def test_episode_terminates_on_physical_success(episode):
+def test_episode_terminates_after_return_home_with_door_open(episode):
     assert episode["terminated"] is True
     assert episode["truncated"] is False
     assert episode["info"]["phase"] == DoorPhase.COMPLETE.name
+    assert episode["info"]["cleanup_success"] is True
+    assert episode["info"]["episode_complete"] is True
+    assert episode["info"]["door_position"] >= episode["task"].config.success_threshold
     assert episode["info"]["success"] is True
     assert episode["trace"][-1]["reward"] == pytest.approx(1.0)
     # and the reward is zero until the door is actually open
     assert episode["trace"][0]["reward"] == pytest.approx(0.0)
+
+
+def test_gym_success_ignores_diagnostic_quality(episode):
+    """Door travel alone decides success; incomplete diagnostics cannot veto it."""
+    task = episode["task"]
+    threshold = task.config.success_threshold
+    deliberately_bad_diagnostics = {
+        "phase": "FAILED",
+        "door_position": threshold,
+        "door_open_success": False,
+        "episode_complete": False,
+        "cleanup_success": False,
+        "solver_success": False,
+        "grasp_contacts": 0,
+        "tracking_error": float("inf"),
+        "demo": {"valid": False, "reasons": ["diagnostic failure"]},
+    }
+    assert task.check_success(deliberately_bad_diagnostics)
+    assert task.compute_reward(deliberately_bad_diagnostics) == pytest.approx(1.0)
+
+    deliberately_good_diagnostics = {
+        **deliberately_bad_diagnostics,
+        "phase": "COMPLETE",
+        "door_position": np.nextafter(threshold, -np.inf),
+        "door_open_success": True,
+        "episode_complete": True,
+        "cleanup_success": True,
+        "solver_success": True,
+        "grasp_contacts": 10,
+        "tracking_error": 0.0,
+        "demo": {"valid": True, "reasons": []},
+    }
+    assert not task.check_success(deliberately_good_diagnostics)
+    assert task.compute_reward(deliberately_good_diagnostics) == pytest.approx(0.0)
+
+
+def test_door_target_does_not_end_episode_before_cleanup():
+    """The physical goal is evaluated by Gym only after the controller reaches COMPLETE."""
+    env = _make()
+    env.reset(seed=0)
+    inner = env.unwrapped
+    threshold = inner.task.config.success_threshold
+
+    class IncompleteController:
+        done = False
+        episode_complete = False
+
+        def substep(self):
+            pass
+
+        def state(self):
+            return np.zeros(44, dtype=np.float32)
+
+        def info(self):
+            return {"door_position": threshold, "phase": "RETURN_HOME"}
+
+    inner.controller = IncompleteController()
+    _, reward, terminated, truncated, info = env.step(None)
+    assert reward == pytest.approx(0.0)
+    assert terminated is False
+    assert truncated is False
+    assert info["success"] is False
+
+    inner.controller.episode_complete = True
+    inner.controller.done = True
+    _, reward, terminated, truncated, info = env.step(None)
+    assert reward == pytest.approx(1.0)
+    assert terminated is True
+    assert truncated is False
+    assert info["success"] is True
+    env.close()
 
 
 def test_episode_fits_inside_the_step_budget(episode):
@@ -418,10 +523,35 @@ def test_different_seeds_sample_different_tasks():
         env.reset(seed=seed)
         seen.append(env.unwrapped.task.dr_sample.to_dict())
         env.close()
-    for key in ("longitudinal", "lateral", "yaw", "grasp_height", "standoff",
-                "door_frictionloss"):
+    for key in ("longitudinal", "lateral", "yaw", "grasp_height", "standoff"):
         values = {round(sample[key], 9) for sample in seen}
         assert len(values) == len(seen), f"{key} repeated across seeds: {values}"
+    assert {sample["door_frictionloss"] for sample in seen} == {1.0}
+    assert {sample["light_randomized"] for sample in seen} == {False}
+
+
+def test_dr_levels_are_cumulative_and_isolate_physics_from_lighting():
+    samples = {}
+    layouts = {}
+    for level in (0, 1, 2, 3):
+        env = _make(dr_level=level)
+        env.reset(seed=7)
+        task = env.unwrapped.task
+        samples[level] = task.dr_sample.to_dict()
+        layouts[level] = [
+            (light.light_intensity, light.light_direction, light.light_color)
+            for light in task.layout.lights
+        ]
+        env.close()
+
+    geometry = ("longitudinal", "lateral", "yaw", "grasp_height", "standoff")
+    assert all(samples[0][name] != samples[1][name] for name in geometry)
+    assert all(samples[1][name] == samples[2][name] == samples[3][name] for name in geometry)
+    assert samples[0]["door_frictionloss"] == samples[1]["door_frictionloss"] == 1.0
+    assert samples[2]["door_frictionloss"] == samples[3]["door_frictionloss"] != 1.0
+    assert not samples[2]["light_randomized"] and samples[3]["light_randomized"]
+    assert layouts[0] == layouts[1] == layouts[2]
+    assert layouts[3] != layouts[2]
 
 
 def test_level_zero_scene_does_not_vary_with_the_episode_seed():

@@ -1,0 +1,673 @@
+<mujoco model="mc70_cell">
+  <!-- MC70 CNC machining centre, vendored into SIMPLE. See SOURCE.md for provenance and
+       for the list of changes made to the imported model. Geometry, materials, the door
+       body and the door_slide joint are as imported; the only addition is the
+       door_handle_site frame below. -->
+  <compiler angle="radian" meshdir="../mc70/" inertiagrouprange="2 2"/>
+
+  <visual>
+    <headlight ambient="0.8 0.8 0.8" diffuse="0.8 0.8 0.8"/>
+  </visual>
+
+  <default>
+    <default class="visual">
+      <geom type="mesh" contype="0" conaffinity="0" group="2"/>
+    </default>
+    <default class="collision">
+      <geom type="mesh" group="3"/>
+    </default>
+  </default>
+
+  <asset>
+    <material name="0.000000_0.000000_0.000000_0.000000_0.006" shininess="0" rgba="0 0 0 1"/>
+    <material name="0.000000_0.509804_0.513725_0.000000_0.000000" shininess="0" rgba="0 0.509804 0.513726 1"/>
+    <material name="0.047059_0.470588_0.435294_0.000000_0.000000" shininess="0" rgba="0.470576 0.455285 0.021117 1"/>
+    <material name="0.313725_0.356863_0.407843_0.000000_0.000000" shininess="0" rgba="0.307793 0.35008 0.400058 1"/>
+    <material name="0.321569_0.984314_0.003922_0.000000_0.000000" shininess="0" rgba="0.321569 0.984314 0.003922 1"/>
+    <material name="0.400000_0.400000_0.400000_0.000000_0.002" shininess="0" rgba="0.4 0.4 0.4 1"/>
+    <material name="0.490196_0.490196_0.490196_0.000000_0.001" shininess="0" rgba="0.490196 0.490196 0.490196 1"/>
+    <material name="0.615686_0.811765_0.929412_0.000000_0.005" shininess="0" rgba="0.615686 0.811765 0.929412 1"/>
+    <material name="0.647059_0.647059_0.647059_0.000000_0.006" shininess="0.36" rgba="0.629346 0.647072 0.013073 1"/>
+    <material name="0.698039_0.698039_0.729412_0.000000_0.000000" shininess="0" rgba="0.698039 0.698039 0.729412 1"/>
+    <material name="0.784314_0.784314_0.807843_0.000000_0.000000" shininess="0" rgba="0.784314 0.784314 0.807843 1"/>
+    <material name="0.901961_0.901961_0.901961_0.000000_0.001" shininess="0" rgba="0.901961 0.901961 0.901961 1"/>
+    <material name="0.980392_0.796078_0.262745_0.000000_0.001" shininess="0" rgba="0.980392 0.796078 0.262745 1"/>
+    <material name="1.000000_0.000000_0.000000_0.000000_0.003" shininess="0" rgba="1 0 0 1"/>
+    <material name="1.000000_0.600000_0.000000_0.000000_0.000000" shininess="0" rgba="1 0.6 0 1"/>
+    <material name="1.000000_1.000000_1.000000_0.000000_0.002" shininess="1" rgba="0 0 0 1"/>
+    <material name="FAMUO_ACCIAIOMEIO" shininess="0.25" rgba="0.131227 0.131227 0.131227 1"/>
+    <material name="FAMUO_ACCIAIOMEIO.001" shininess="0.25" rgba="0.131227 0.131227 0.131227 1"/>
+    <material name="FAMUP_ACCIAIOCHIARO" shininess="0.25" rgba="0.309569 0.309569 0.309569 1"/>
+    <material name="FAMUP_ACCIAIOSCURO" shininess="0.25" rgba="0.041321 0.041321 0.041321 1"/>
+    <material name="FAMUP_ACCIAIOTAVOLA" shininess="0.25" rgba="0.19965 0.195271 0.124948 1"/>
+    <material name="FAMUP_ARANCIO" shininess="0.25" rgba="0.8 0.189431 0.005183 1"/>
+    <material name="FAMUP_BIANCO" shininess="0.25"/>
+    <material name="FAMUP_BLU" shininess="0.25" rgba="0 0.042 0.8 1"/>
+    <material name="FAMUP_COLONNAVIOLA" shininess="0.25" rgba="0.250274 0.34337 0.8 1"/>
+    <material name="FAMUP_CROMATO" shininess="0.25" rgba="0.29328 0.29328 0.29328 1"/>
+    <material name="FAMUP_HMIGIALO" shininess="0.25" rgba="0.8 0.772233 0.002467 1"/>
+    <material name="FAMUP_HMIGRIGIO" shininess="0.25" rgba="0.116683 0.116683 0.116683 1"/>
+    <material name="FAMUP_HMITASTICHIARI" shininess="0.25" rgba="0.8 0.8 0.8 1"/>
+    <material name="FAMUP_HMITASTISCURI" shininess="0.25" rgba="0.501568 0.395952 0.238316 1"/>
+    <material name="FAMUP_INSERTIORO" shininess="0.25" rgba="0.462077 0.401978 0.048172 1"/>
+    <material name="FAMUP_LUCE" shininess="0.25" rgba="0.8 0.681684 0.116387 1"/>
+    <material name="FAMUP_NEROLUCIDO" shininess="0.25" rgba="0 0 0 1"/>
+    <material name="FAMUP_NEROOPACO" shininess="0.25" rgba="0.027612 0.027612 0.027612 1"/>
+    <material name="FAMUP_PANNA" shininess="0.25" rgba="0.8 0.737594 0.62724 1"/>
+    <material name="FAMUP_PANNA.001" shininess="0.25" rgba="0.8 0.8 0.8 1"/>
+    <material name="FAMUP_ROSSO" shininess="0.25" rgba="0.8 0.011239 0.005311 1"/>
+    <material name="FAMUP_SCRITTAGRIGIA" shininess="0.25" rgba="0.020529 0.019644 0.018543 1"/>
+    <material name="FAMUP_SIEMENSCHIARO" shininess="0.25" rgba="0.135633 0.296138 0.304987 1"/>
+    <material name="FAMUP_SIEMES" shininess="0.25" rgba="0.004025 0.212231 0.23074 1"/>
+    <material name="FAMUP_TAVOLAINTERMEDIA" shininess="0.25" rgba="0.167528 0.161001 0.169108 1"/>
+    <material name="FAMUP_VERDE" shininess="0.25" rgba="0.007606 0.8 0.011873 1"/>
+    <material name="FAMUP_VETRO" shininess="1" rgba="0.800007 0.774002 0.762629 0.2"/>
+    <material name="FAMUP_VIOLACEO" shininess="0.25" rgba="0.12935 0.200795 0.533277 1"/>
+    <material name="FAMU_UTENSILIBRONZO" shininess="0.25" rgba="0.174981 0.089984 0.043651 1"/>
+    <material name="Material_0.011" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Material_0.012" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Material_0.013" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Material_0.014" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Material_0.015" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Material_0.016" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <material name="Picture" shininess="0" rgba="0.8 0.8 0.8 1"/>
+    <mesh name="mc70_static_0" file="mc70_static/mc70_static_0.obj" inertia="shell"/>
+    <mesh name="mc70_static_1" file="mc70_static/mc70_static_1.obj" inertia="shell"/>
+    <mesh name="mc70_static_2" file="mc70_static/mc70_static_2.obj" inertia="shell"/>
+    <mesh name="mc70_static_3" file="mc70_static/mc70_static_3.obj" inertia="shell"/>
+    <mesh name="mc70_static_4" file="mc70_static/mc70_static_4.obj" inertia="shell"/>
+    <mesh name="mc70_static_5" file="mc70_static/mc70_static_5.obj" inertia="shell"/>
+    <mesh name="mc70_static_6" file="mc70_static/mc70_static_6.obj" inertia="shell"/>
+    <mesh name="mc70_static_7" file="mc70_static/mc70_static_7.obj" inertia="shell"/>
+    <mesh name="mc70_static_8" file="mc70_static/mc70_static_8.obj" inertia="shell"/>
+    <mesh name="mc70_static_9" file="mc70_static/mc70_static_9.obj" inertia="shell"/>
+    <mesh name="mc70_static_10" file="mc70_static/mc70_static_10.obj" inertia="shell"/>
+    <mesh name="mc70_static_11" file="mc70_static/mc70_static_11.obj" inertia="shell"/>
+    <mesh name="mc70_static_12" file="mc70_static/mc70_static_12.obj" inertia="shell"/>
+    <mesh name="mc70_static_13" file="mc70_static/mc70_static_13.obj" inertia="shell"/>
+    <mesh name="mc70_static_14" file="mc70_static/mc70_static_14.obj" inertia="shell"/>
+    <mesh name="mc70_static_15" file="mc70_static/mc70_static_15.obj" inertia="shell"/>
+    <mesh name="mc70_static_16" file="mc70_static/mc70_static_16.obj" inertia="shell"/>
+    <mesh name="mc70_static_17" file="mc70_static/mc70_static_17.obj" inertia="shell"/>
+    <mesh name="mc70_static_18" file="mc70_static/mc70_static_18.obj" inertia="shell"/>
+    <mesh name="mc70_static_19" file="mc70_static/mc70_static_19.obj" inertia="shell"/>
+    <mesh name="mc70_static_20" file="mc70_static/mc70_static_20.obj" inertia="shell"/>
+    <mesh name="mc70_static_21" file="mc70_static/mc70_static_21.obj" inertia="shell"/>
+    <mesh name="mc70_static_22" file="mc70_static/mc70_static_22.obj" inertia="shell"/>
+    <mesh name="mc70_static_23" file="mc70_static/mc70_static_23.obj" inertia="shell"/>
+    <mesh name="mc70_static_24" file="mc70_static/mc70_static_24.obj" inertia="shell"/>
+    <mesh name="mc70_static_25" file="mc70_static/mc70_static_25.obj" inertia="shell"/>
+    <mesh name="mc70_static_26" content_type="model/obj" file="mc70_static/mc70_static_26.obj" inertia="shell"/>
+    <mesh name="mc70_static_27" file="mc70_static/mc70_static_27.obj" inertia="shell"/>
+    <mesh name="mc70_static_28" file="mc70_static/mc70_static_28.obj" inertia="shell"/>
+    <mesh name="mc70_static_29" content_type="model/obj" file="mc70_static/mc70_static_29.obj" inertia="shell"/>
+    <mesh name="mc70_static_30" file="mc70_static/mc70_static_30.obj" inertia="shell"/>
+    <mesh name="mc70_static_31" content_type="model/obj" file="mc70_static/mc70_static_31.obj" inertia="shell"/>
+    <mesh name="mc70_static_32" file="mc70_static/mc70_static_32.obj" inertia="shell"/>
+    <mesh name="mc70_static_33" content_type="model/obj" file="mc70_static/mc70_static_33.obj" inertia="shell"/>
+    <mesh name="mc70_static_34" file="mc70_static/mc70_static_34.obj" inertia="shell"/>
+    <mesh name="mc70_static_35" file="mc70_static/mc70_static_35.obj" inertia="shell"/>
+    <mesh name="mc70_static_36" file="mc70_static/mc70_static_36.obj" inertia="shell"/>
+    <mesh name="mc70_static_37" content_type="model/obj" file="mc70_static/mc70_static_37.obj" inertia="shell"/>
+    <mesh name="mc70_static_38" content_type="model/obj" file="mc70_static/mc70_static_38.obj" inertia="shell"/>
+    <mesh name="mc70_static_39" content_type="model/obj" file="mc70_static/mc70_static_39.obj" inertia="shell"/>
+    <mesh name="mc70_static_40" content_type="model/obj" file="mc70_static/mc70_static_40.obj" inertia="shell"/>
+    <mesh name="mc70_static_41" file="mc70_static/mc70_static_41.obj" inertia="shell"/>
+    <mesh name="mc70_static_42" content_type="model/obj" file="mc70_static/mc70_static_42.obj" inertia="shell"/>
+    <mesh name="mc70_static_43" content_type="model/obj" file="mc70_static/mc70_static_43.obj" inertia="shell"/>
+    <mesh name="mc70_static_44" content_type="model/obj" file="mc70_static/mc70_static_44.obj" inertia="shell"/>
+    <mesh name="mc70_static_45" content_type="model/obj" file="mc70_static/mc70_static_45.obj" inertia="shell"/>
+    <mesh name="mc70_static_46" content_type="model/obj" file="mc70_static/mc70_static_46.obj" inertia="shell"/>
+    <mesh name="mc70_static_47" content_type="model/obj" file="mc70_static/mc70_static_47.obj" inertia="shell"/>
+    <mesh name="mc70_static_48" content_type="model/obj" file="mc70_static/mc70_static_48.obj" inertia="shell"/>
+    <mesh name="mc70_static_49" content_type="model/obj" file="mc70_static/mc70_static_49.obj" inertia="shell"/>
+    <mesh name="mc70_static_50" content_type="model/obj" file="mc70_static/mc70_static_50.obj" inertia="shell"/>
+    <mesh name="mc70_static_51" content_type="model/obj" file="mc70_static/mc70_static_51.obj" inertia="shell"/>
+    <mesh name="mc70_static_52" content_type="model/obj" file="mc70_static/mc70_static_52.obj" inertia="shell"/>
+    <mesh name="mc70_door_0" content_type="model/obj" file="mc70_door/mc70_door_0.obj" inertia="shell"/>
+    <mesh name="mc70_door_1" file="mc70_door/mc70_door_1.obj" inertia="shell"/>
+    <mesh name="mc70_door_2" content_type="model/obj" file="mc70_door/mc70_door_2.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_0" file="mc70_door/mc70_door_collision_0.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_1" file="mc70_door/mc70_door_collision_1.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_2" file="mc70_door/mc70_door_collision_2.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_3" file="mc70_door/mc70_door_collision_3.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_4" file="mc70_door/mc70_door_collision_4.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_5" file="mc70_door/mc70_door_collision_5.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_6" file="mc70_door/mc70_door_collision_6.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_7" file="mc70_door/mc70_door_collision_7.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_8" file="mc70_door/mc70_door_collision_8.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_9" file="mc70_door/mc70_door_collision_9.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_10" content_type="model/obj" file="mc70_door/mc70_door_collision_10.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_11" content_type="model/obj" file="mc70_door/mc70_door_collision_11.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_12" content_type="model/obj" file="mc70_door/mc70_door_collision_12.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_13" content_type="model/obj" file="mc70_door/mc70_door_collision_13.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_14" content_type="model/obj" file="mc70_door/mc70_door_collision_14.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_15" content_type="model/obj" file="mc70_door/mc70_door_collision_15.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_16" content_type="model/obj" file="mc70_door/mc70_door_collision_16.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_17" content_type="model/obj" file="mc70_door/mc70_door_collision_17.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_18" content_type="model/obj" file="mc70_door/mc70_door_collision_18.obj" inertia="shell"/>
+    <mesh name="mc70_door_collision_19" content_type="model/obj" file="mc70_door/mc70_door_collision_19.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_0" content_type="model/obj" file="mc70_static/mc70_static_collision_0.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_1" content_type="model/obj" file="mc70_static/mc70_static_collision_1.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_2" content_type="model/obj" file="mc70_static/mc70_static_collision_2.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_3" content_type="model/obj" file="mc70_static/mc70_static_collision_3.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_4" content_type="model/obj" file="mc70_static/mc70_static_collision_4.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_5" content_type="model/obj" file="mc70_static/mc70_static_collision_5.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_6" content_type="model/obj" file="mc70_static/mc70_static_collision_6.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_7" content_type="model/obj" file="mc70_static/mc70_static_collision_7.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_8" content_type="model/obj" file="mc70_static/mc70_static_collision_8.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_9" content_type="model/obj" file="mc70_static/mc70_static_collision_9.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_10" content_type="model/obj" file="mc70_static/mc70_static_collision_10.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_11" content_type="model/obj" file="mc70_static/mc70_static_collision_11.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_12" content_type="model/obj" file="mc70_static/mc70_static_collision_12.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_13" content_type="model/obj" file="mc70_static/mc70_static_collision_13.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_14" content_type="model/obj" file="mc70_static/mc70_static_collision_14.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_15" content_type="model/obj" file="mc70_static/mc70_static_collision_15.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_16" content_type="model/obj" file="mc70_static/mc70_static_collision_16.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_17" content_type="model/obj" file="mc70_static/mc70_static_collision_17.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_18" content_type="model/obj" file="mc70_static/mc70_static_collision_18.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_19" content_type="model/obj" file="mc70_static/mc70_static_collision_19.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_20" content_type="model/obj" file="mc70_static/mc70_static_collision_20.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_21" content_type="model/obj" file="mc70_static/mc70_static_collision_21.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_22" content_type="model/obj" file="mc70_static/mc70_static_collision_22.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_23" content_type="model/obj" file="mc70_static/mc70_static_collision_23.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_24" content_type="model/obj" file="mc70_static/mc70_static_collision_24.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_25" content_type="model/obj" file="mc70_static/mc70_static_collision_25.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_26" content_type="model/obj" file="mc70_static/mc70_static_collision_26.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_27" content_type="model/obj" file="mc70_static/mc70_static_collision_27.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_28" content_type="model/obj" file="mc70_static/mc70_static_collision_28.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_29" content_type="model/obj" file="mc70_static/mc70_static_collision_29.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_30" content_type="model/obj" file="mc70_static/mc70_static_collision_30.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_31" content_type="model/obj" file="mc70_static/mc70_static_collision_31.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_32" content_type="model/obj" file="mc70_static/mc70_static_collision_32.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_33" content_type="model/obj" file="mc70_static/mc70_static_collision_33.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_34" content_type="model/obj" file="mc70_static/mc70_static_collision_34.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_35" content_type="model/obj" file="mc70_static/mc70_static_collision_35.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_36" content_type="model/obj" file="mc70_static/mc70_static_collision_36.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_37" content_type="model/obj" file="mc70_static/mc70_static_collision_37.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_38" content_type="model/obj" file="mc70_static/mc70_static_collision_38.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_39" content_type="model/obj" file="mc70_static/mc70_static_collision_39.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_40" content_type="model/obj" file="mc70_static/mc70_static_collision_40.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_41" content_type="model/obj" file="mc70_static/mc70_static_collision_41.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_42" content_type="model/obj" file="mc70_static/mc70_static_collision_42.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_43" content_type="model/obj" file="mc70_static/mc70_static_collision_43.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_44" content_type="model/obj" file="mc70_static/mc70_static_collision_44.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_45" file="mc70_static/mc70_static_collision_45.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_46" content_type="model/obj" file="mc70_static/mc70_static_collision_46.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_47" content_type="model/obj" file="mc70_static/mc70_static_collision_47.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_48" content_type="model/obj" file="mc70_static/mc70_static_collision_48.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_49" content_type="model/obj" file="mc70_static/mc70_static_collision_49.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_50" content_type="model/obj" file="mc70_static/mc70_static_collision_50.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_51" content_type="model/obj" file="mc70_static/mc70_static_collision_51.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_52" content_type="model/obj" file="mc70_static/mc70_static_collision_52.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_53" content_type="model/obj" file="mc70_static/mc70_static_collision_53.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_54" content_type="model/obj" file="mc70_static/mc70_static_collision_54.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_55" content_type="model/obj" file="mc70_static/mc70_static_collision_55.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_56" content_type="model/obj" file="mc70_static/mc70_static_collision_56.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_57" content_type="model/obj" file="mc70_static/mc70_static_collision_57.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_58" content_type="model/obj" file="mc70_static/mc70_static_collision_58.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_59" content_type="model/obj" file="mc70_static/mc70_static_collision_59.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_60" content_type="model/obj" file="mc70_static/mc70_static_collision_60.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_61" content_type="model/obj" file="mc70_static/mc70_static_collision_61.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_62" content_type="model/obj" file="mc70_static/mc70_static_collision_62.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_63" content_type="model/obj" file="mc70_static/mc70_static_collision_63.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_64" content_type="model/obj" file="mc70_static/mc70_static_collision_64.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_65" content_type="model/obj" file="mc70_static/mc70_static_collision_65.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_66" content_type="model/obj" file="mc70_static/mc70_static_collision_66.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_67" content_type="model/obj" file="mc70_static/mc70_static_collision_67.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_68" content_type="model/obj" file="mc70_static/mc70_static_collision_68.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_69" content_type="model/obj" file="mc70_static/mc70_static_collision_69.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_70" content_type="model/obj" file="mc70_static/mc70_static_collision_70.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_71" content_type="model/obj" file="mc70_static/mc70_static_collision_71.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_72" content_type="model/obj" file="mc70_static/mc70_static_collision_72.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_73" content_type="model/obj" file="mc70_static/mc70_static_collision_73.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_74" content_type="model/obj" file="mc70_static/mc70_static_collision_74.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_75" content_type="model/obj" file="mc70_static/mc70_static_collision_75.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_76" content_type="model/obj" file="mc70_static/mc70_static_collision_76.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_77" content_type="model/obj" file="mc70_static/mc70_static_collision_77.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_78" content_type="model/obj" file="mc70_static/mc70_static_collision_78.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_79" content_type="model/obj" file="mc70_static/mc70_static_collision_79.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_80" content_type="model/obj" file="mc70_static/mc70_static_collision_80.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_81" content_type="model/obj" file="mc70_static/mc70_static_collision_81.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_82" content_type="model/obj" file="mc70_static/mc70_static_collision_82.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_83" content_type="model/obj" file="mc70_static/mc70_static_collision_83.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_84" content_type="model/obj" file="mc70_static/mc70_static_collision_84.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_85" content_type="model/obj" file="mc70_static/mc70_static_collision_85.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_86" content_type="model/obj" file="mc70_static/mc70_static_collision_86.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_87" content_type="model/obj" file="mc70_static/mc70_static_collision_87.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_88" content_type="model/obj" file="mc70_static/mc70_static_collision_88.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_89" content_type="model/obj" file="mc70_static/mc70_static_collision_89.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_90" content_type="model/obj" file="mc70_static/mc70_static_collision_90.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_91" content_type="model/obj" file="mc70_static/mc70_static_collision_91.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_92" content_type="model/obj" file="mc70_static/mc70_static_collision_92.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_93" content_type="model/obj" file="mc70_static/mc70_static_collision_93.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_94" content_type="model/obj" file="mc70_static/mc70_static_collision_94.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_95" content_type="model/obj" file="mc70_static/mc70_static_collision_95.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_96" content_type="model/obj" file="mc70_static/mc70_static_collision_96.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_97" content_type="model/obj" file="mc70_static/mc70_static_collision_97.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_98" content_type="model/obj" file="mc70_static/mc70_static_collision_98.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_99" content_type="model/obj" file="mc70_static/mc70_static_collision_99.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_100" content_type="model/obj" file="mc70_static/mc70_static_collision_100.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_101" content_type="model/obj" file="mc70_static/mc70_static_collision_101.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_102" content_type="model/obj" file="mc70_static/mc70_static_collision_102.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_103" content_type="model/obj" file="mc70_static/mc70_static_collision_103.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_104" content_type="model/obj" file="mc70_static/mc70_static_collision_104.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_105" content_type="model/obj" file="mc70_static/mc70_static_collision_105.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_106" content_type="model/obj" file="mc70_static/mc70_static_collision_106.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_107" content_type="model/obj" file="mc70_static/mc70_static_collision_107.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_108" content_type="model/obj" file="mc70_static/mc70_static_collision_108.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_109" content_type="model/obj" file="mc70_static/mc70_static_collision_109.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_110" content_type="model/obj" file="mc70_static/mc70_static_collision_110.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_111" content_type="model/obj" file="mc70_static/mc70_static_collision_111.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_112" content_type="model/obj" file="mc70_static/mc70_static_collision_112.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_113" content_type="model/obj" file="mc70_static/mc70_static_collision_113.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_114" content_type="model/obj" file="mc70_static/mc70_static_collision_114.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_115" content_type="model/obj" file="mc70_static/mc70_static_collision_115.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_116" content_type="model/obj" file="mc70_static/mc70_static_collision_116.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_117" content_type="model/obj" file="mc70_static/mc70_static_collision_117.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_118" content_type="model/obj" file="mc70_static/mc70_static_collision_118.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_119" content_type="model/obj" file="mc70_static/mc70_static_collision_119.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_120" content_type="model/obj" file="mc70_static/mc70_static_collision_120.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_121" content_type="model/obj" file="mc70_static/mc70_static_collision_121.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_122" content_type="model/obj" file="mc70_static/mc70_static_collision_122.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_123" content_type="model/obj" file="mc70_static/mc70_static_collision_123.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_124" content_type="model/obj" file="mc70_static/mc70_static_collision_124.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_125" content_type="model/obj" file="mc70_static/mc70_static_collision_125.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_126" content_type="model/obj" file="mc70_static/mc70_static_collision_126.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_127" content_type="model/obj" file="mc70_static/mc70_static_collision_127.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_128" content_type="model/obj" file="mc70_static/mc70_static_collision_128.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_129" content_type="model/obj" file="mc70_static/mc70_static_collision_129.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_130" content_type="model/obj" file="mc70_static/mc70_static_collision_130.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_131" content_type="model/obj" file="mc70_static/mc70_static_collision_131.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_132" content_type="model/obj" file="mc70_static/mc70_static_collision_132.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_133" content_type="model/obj" file="mc70_static/mc70_static_collision_133.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_134" content_type="model/obj" file="mc70_static/mc70_static_collision_134.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_135" content_type="model/obj" file="mc70_static/mc70_static_collision_135.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_136" content_type="model/obj" file="mc70_static/mc70_static_collision_136.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_137" content_type="model/obj" file="mc70_static/mc70_static_collision_137.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_138" content_type="model/obj" file="mc70_static/mc70_static_collision_138.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_139" content_type="model/obj" file="mc70_static/mc70_static_collision_139.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_140" content_type="model/obj" file="mc70_static/mc70_static_collision_140.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_141" content_type="model/obj" file="mc70_static/mc70_static_collision_141.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_142" content_type="model/obj" file="mc70_static/mc70_static_collision_142.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_143" content_type="model/obj" file="mc70_static/mc70_static_collision_143.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_144" content_type="model/obj" file="mc70_static/mc70_static_collision_144.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_145" content_type="model/obj" file="mc70_static/mc70_static_collision_145.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_146" content_type="model/obj" file="mc70_static/mc70_static_collision_146.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_147" content_type="model/obj" file="mc70_static/mc70_static_collision_147.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_148" content_type="model/obj" file="mc70_static/mc70_static_collision_148.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_149" content_type="model/obj" file="mc70_static/mc70_static_collision_149.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_150" content_type="model/obj" file="mc70_static/mc70_static_collision_150.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_151" content_type="model/obj" file="mc70_static/mc70_static_collision_151.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_152" content_type="model/obj" file="mc70_static/mc70_static_collision_152.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_153" content_type="model/obj" file="mc70_static/mc70_static_collision_153.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_154" content_type="model/obj" file="mc70_static/mc70_static_collision_154.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_155" content_type="model/obj" file="mc70_static/mc70_static_collision_155.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_156" content_type="model/obj" file="mc70_static/mc70_static_collision_156.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_157" content_type="model/obj" file="mc70_static/mc70_static_collision_157.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_158" content_type="model/obj" file="mc70_static/mc70_static_collision_158.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_159" content_type="model/obj" file="mc70_static/mc70_static_collision_159.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_160" content_type="model/obj" file="mc70_static/mc70_static_collision_160.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_161" content_type="model/obj" file="mc70_static/mc70_static_collision_161.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_162" content_type="model/obj" file="mc70_static/mc70_static_collision_162.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_163" content_type="model/obj" file="mc70_static/mc70_static_collision_163.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_164" content_type="model/obj" file="mc70_static/mc70_static_collision_164.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_165" content_type="model/obj" file="mc70_static/mc70_static_collision_165.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_166" content_type="model/obj" file="mc70_static/mc70_static_collision_166.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_167" content_type="model/obj" file="mc70_static/mc70_static_collision_167.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_168" content_type="model/obj" file="mc70_static/mc70_static_collision_168.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_169" content_type="model/obj" file="mc70_static/mc70_static_collision_169.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_170" content_type="model/obj" file="mc70_static/mc70_static_collision_170.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_171" content_type="model/obj" file="mc70_static/mc70_static_collision_171.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_172" content_type="model/obj" file="mc70_static/mc70_static_collision_172.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_173" content_type="model/obj" file="mc70_static/mc70_static_collision_173.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_174" content_type="model/obj" file="mc70_static/mc70_static_collision_174.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_175" content_type="model/obj" file="mc70_static/mc70_static_collision_175.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_176" content_type="model/obj" file="mc70_static/mc70_static_collision_176.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_177" content_type="model/obj" file="mc70_static/mc70_static_collision_177.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_178" content_type="model/obj" file="mc70_static/mc70_static_collision_178.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_179" content_type="model/obj" file="mc70_static/mc70_static_collision_179.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_180" content_type="model/obj" file="mc70_static/mc70_static_collision_180.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_181" content_type="model/obj" file="mc70_static/mc70_static_collision_181.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_182" content_type="model/obj" file="mc70_static/mc70_static_collision_182.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_183" content_type="model/obj" file="mc70_static/mc70_static_collision_183.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_184" content_type="model/obj" file="mc70_static/mc70_static_collision_184.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_185" content_type="model/obj" file="mc70_static/mc70_static_collision_185.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_186" content_type="model/obj" file="mc70_static/mc70_static_collision_186.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_187" content_type="model/obj" file="mc70_static/mc70_static_collision_187.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_188" content_type="model/obj" file="mc70_static/mc70_static_collision_188.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_189" content_type="model/obj" file="mc70_static/mc70_static_collision_189.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_190" content_type="model/obj" file="mc70_static/mc70_static_collision_190.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_191" content_type="model/obj" file="mc70_static/mc70_static_collision_191.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_192" content_type="model/obj" file="mc70_static/mc70_static_collision_192.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_193" content_type="model/obj" file="mc70_static/mc70_static_collision_193.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_194" content_type="model/obj" file="mc70_static/mc70_static_collision_194.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_195" content_type="model/obj" file="mc70_static/mc70_static_collision_195.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_196" content_type="model/obj" file="mc70_static/mc70_static_collision_196.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_197" content_type="model/obj" file="mc70_static/mc70_static_collision_197.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_198" content_type="model/obj" file="mc70_static/mc70_static_collision_198.obj" inertia="shell"/>
+    <mesh name="mc70_static_collision_199" content_type="model/obj" file="mc70_static/mc70_static_collision_199.obj" inertia="shell"/>
+  </asset>
+
+  <worldbody>
+    <body name="mc70_rotated" pos="13.801 -24.808 0" quat="0 0 0 1">
+      <body name="mc70" pos="-13.801 24.808 0">
+        <geom class="visual" material="FAMUP_SIEMENSCHIARO" mesh="mc70_static_0"/>
+        <geom class="visual" material="FAMUP_HMIGIALO" mesh="mc70_static_1"/>
+        <geom class="visual" material="0.321569_0.984314_0.003922_0.000000_0.000000" mesh="mc70_static_2"/>
+        <geom class="visual" material="FAMUP_HMITASTISCURI" mesh="mc70_static_3"/>
+        <geom class="visual" material="0.901961_0.901961_0.901961_0.000000_0.001" mesh="mc70_static_4"/>
+        <geom class="visual" material="FAMUP_HMITASTICHIARI" mesh="mc70_static_5"/>
+        <geom class="visual" material="FAMUP_HMIGRIGIO" mesh="mc70_static_6"/>
+        <geom class="visual" material="1.000000_0.600000_0.000000_0.000000_0.000000" mesh="mc70_static_7"/>
+        <geom class="visual" material="0.784314_0.784314_0.807843_0.000000_0.000000" mesh="mc70_static_8"/>
+        <geom class="visual" material="FAMUP_SIEMES" mesh="mc70_static_9"/>
+        <geom class="visual" material="0.000000_0.509804_0.513725_0.000000_0.000000" mesh="mc70_static_10"/>
+        <geom class="visual" material="0.313725_0.356863_0.407843_0.000000_0.000000" mesh="mc70_static_11"/>
+        <geom class="visual" material="1.000000_1.000000_1.000000_0.000000_0.002" mesh="mc70_static_12"/>
+        <geom class="visual" material="FAMUP_LUCE" mesh="mc70_static_13"/>
+        <geom class="visual" material="Picture" mesh="mc70_static_14"/>
+        <geom class="visual" material="Material_0.016" mesh="mc70_static_15"/>
+        <geom class="visual" material="FAMUP_VERDE" mesh="mc70_static_18"/>
+        <geom class="visual" material="Material_0.015" mesh="mc70_static_19"/>
+        <geom class="visual" material="FAMUP_PANNA.001" mesh="mc70_static_20"/>
+        <geom class="visual" material="Material_0.014" mesh="mc70_static_21"/>
+        <geom class="visual" material="Material_0.013" mesh="mc70_static_22"/>
+        <geom class="visual" material="Material_0.012" mesh="mc70_static_23"/>
+        <geom class="visual" material="Material_0.011" mesh="mc70_static_24"/>
+        <geom class="visual" material="FAMUP_NEROOPACO" mesh="mc70_static_25"/>
+        <geom class="visual" material="FAMUP_COLONNAVIOLA" mesh="mc70_static_26"/>
+        <geom class="visual" material="FAMUP_BIANCO" mesh="mc70_static_27"/>
+        <geom class="visual" material="FAMUP_SCRITTAGRIGIA" mesh="mc70_static_28"/>
+        <geom class="visual" material="FAMUP_BLU" mesh="mc70_static_29"/>
+        <geom class="visual" material="FAMUP_ROSSO" mesh="mc70_static_30"/>
+        <geom class="visual" material="FAMUP_VETRO" mesh="mc70_static_31"/>
+        <geom class="visual" material="0.615686_0.811765_0.929412_0.000000_0.005" mesh="mc70_static_32"/>
+        <geom class="visual" material="0.000000_0.000000_0.000000_0.000000_0.006" mesh="mc70_static_33"/>
+        <geom class="visual" material="0.647059_0.647059_0.647059_0.000000_0.006" mesh="mc70_static_34"/>
+        <geom class="visual" material="1.000000_0.000000_0.000000_0.000000_0.003" mesh="mc70_static_35"/>
+        <geom class="visual" material="0.047059_0.470588_0.435294_0.000000_0.000000" mesh="mc70_static_36"/>
+        <geom class="visual" material="0.698039_0.698039_0.729412_0.000000_0.000000" mesh="mc70_static_37"/>
+        <geom class="visual" material="FAMUP_PANNA" mesh="mc70_static_38"/>
+        <geom class="visual" material="0.400000_0.400000_0.400000_0.000000_0.002" mesh="mc70_static_39"/>
+        <geom class="visual" material="0.980392_0.796078_0.262745_0.000000_0.001" mesh="mc70_static_40"/>
+        <geom class="visual" material="0.490196_0.490196_0.490196_0.000000_0.001" mesh="mc70_static_41"/>
+        <geom class="visual" material="FAMUO_ACCIAIOMEIO" mesh="mc70_static_42"/>
+        <geom class="visual" material="FAMUP_ACCIAIOCHIARO" mesh="mc70_static_43"/>
+        <geom class="visual" material="FAMUP_ARANCIO" mesh="mc70_static_44"/>
+        <geom class="visual" material="FAMUP_VIOLACEO" mesh="mc70_static_45"/>
+        <geom class="visual" material="FAMU_UTENSILIBRONZO" mesh="mc70_static_46"/>
+        <geom class="visual" material="FAMUP_INSERTIORO" mesh="mc70_static_47"/>
+        <geom class="visual" material="FAMUP_NEROLUCIDO" mesh="mc70_static_48"/>
+        <geom class="visual" material="FAMUP_ACCIAIOSCURO" mesh="mc70_static_49"/>
+        <geom class="visual" material="FAMUO_ACCIAIOMEIO.001" mesh="mc70_static_50"/>
+        <geom class="visual" material="FAMUP_CROMATO" mesh="mc70_static_51"/>
+        <geom class="visual" material="FAMUP_NEROOPACO" mesh="mc70_static_52"/>
+        <geom class="collision" rgba="0.877168 0.292427 0.75522 1" mesh="mc70_static_collision_0"/>
+        <geom class="collision" rgba="0.958231 0.540932 0.14899 1" mesh="mc70_static_collision_1"/>
+        <geom class="collision" rgba="0.76062 0.998726 0.0742237 1" mesh="mc70_static_collision_2"/>
+        <geom class="collision" rgba="0.340732 0.794132 0.740887 1" mesh="mc70_static_collision_3"/>
+        <geom class="collision" rgba="0.683694 0.284401 0.320555 1" mesh="mc70_static_collision_4"/>
+        <geom class="collision" rgba="0.746691 0.0803416 0.779599 1" mesh="mc70_static_collision_5"/>
+        <geom class="collision" rgba="0.626609 0.861662 0.0163073 1" mesh="mc70_static_collision_6"/>
+        <geom class="collision" rgba="0.262636 0.918397 0.609832 1" mesh="mc70_static_collision_7"/>
+        <geom class="collision" rgba="0.952169 0.226932 0.578731 1" mesh="mc70_static_collision_8"/>
+        <geom class="collision" rgba="0.472599 0.243252 0.417765 1" mesh="mc70_static_collision_9"/>
+        <geom class="collision" rgba="0.235009 0.478474 0.354965 1" mesh="mc70_static_collision_10"/>
+        <geom class="collision" rgba="0.506927 0.0642801 0.776657 1" mesh="mc70_static_collision_11"/>
+        <geom class="collision" rgba="0.278418 0.0446166 0.021723 1" mesh="mc70_static_collision_12"/>
+        <geom class="collision" rgba="0.111485 0.37738 0.233671 1" mesh="mc70_static_collision_13"/>
+        <geom class="collision" rgba="0.776457 0.165086 0.192312 1" mesh="mc70_static_collision_14"/>
+        <geom class="collision" rgba="0.156154 0.472376 0.480388 1" mesh="mc70_static_collision_15"/>
+        <geom class="collision" rgba="0.394901 0.415904 0.0169916 1" mesh="mc70_static_collision_16"/>
+        <geom class="collision" rgba="0.554827 0.547606 0.535289 1" mesh="mc70_static_collision_17"/>
+        <geom class="collision" rgba="0.127561 0.99452 0.716187 1" mesh="mc70_static_collision_18"/>
+        <geom class="collision" rgba="0.727591 0.462796 0.127373 1" mesh="mc70_static_collision_19"/>
+        <geom class="collision" rgba="0.507519 0.355072 0.469565 1" mesh="mc70_static_collision_20"/>
+        <geom class="collision" rgba="0.830384 0.986876 0.578353 1" mesh="mc70_static_collision_21"/>
+        <geom class="collision" rgba="0.929367 0.448752 0.532961 1" mesh="mc70_static_collision_22"/>
+        <geom class="collision" rgba="0.386305 0.921585 0.88108 1" mesh="mc70_static_collision_23"/>
+        <geom class="collision" rgba="0.900675 0.154693 0.232645 1" mesh="mc70_static_collision_24"/>
+        <geom class="collision" rgba="0.0548997 0.0194169 0.157745 1" mesh="mc70_static_collision_25"/>
+        <geom class="collision" rgba="0.949693 0.442967 0.0986581 1" mesh="mc70_static_collision_26"/>
+        <geom class="collision" rgba="0.709581 0.689026 0.912282 1" mesh="mc70_static_collision_27"/>
+        <geom class="collision" rgba="0.381124 0.399915 0.457752 1" mesh="mc70_static_collision_28"/>
+        <geom class="collision" rgba="0.511872 0.724715 0.573516 1" mesh="mc70_static_collision_29"/>
+        <geom class="collision" rgba="0.987875 0.0728994 0.0157813 1" mesh="mc70_static_collision_30"/>
+        <geom class="collision" rgba="0.627525 0.233745 0.732705 1" mesh="mc70_static_collision_31"/>
+        <geom class="collision" rgba="0.0872597 0.29692 0.214477 1" mesh="mc70_static_collision_32"/>
+        <geom class="collision" rgba="0.0883653 0.175856 0.383465 1" mesh="mc70_static_collision_33"/>
+        <geom class="collision" rgba="0.532435 0.349333 0.915129 1" mesh="mc70_static_collision_34"/>
+        <geom class="collision" rgba="0.0701395 0.295593 0.209843 1" mesh="mc70_static_collision_35"/>
+        <geom class="collision" rgba="0.712309 0.465908 0.110273 1" mesh="mc70_static_collision_36"/>
+        <geom class="collision" rgba="0.70553 0.428062 0.789615 1" mesh="mc70_static_collision_37"/>
+        <geom class="collision" rgba="0.333577 0.426364 0.467648 1" mesh="mc70_static_collision_38"/>
+        <geom class="collision" rgba="0.252174 0.962098 0.377286 1" mesh="mc70_static_collision_39"/>
+        <geom class="collision" rgba="0.246083 0.992504 0.0518011 1" mesh="mc70_static_collision_40"/>
+        <geom class="collision" rgba="0.28064 0.48792 0.168521 1" mesh="mc70_static_collision_41"/>
+        <geom class="collision" rgba="0.898617 0.793569 0.202484 1" mesh="mc70_static_collision_42"/>
+        <geom class="collision" rgba="0.165737 0.953444 0.973354 1" mesh="mc70_static_collision_43"/>
+        <geom class="collision" rgba="0.0717976 0.810466 0.683439 1" mesh="mc70_static_collision_44"/>
+        <geom class="collision" rgba="0.659977 0.169454 0.25253 1" mesh="mc70_static_collision_45"/>
+        <geom class="collision" rgba="0.0101265 0.803478 0.765254 1" mesh="mc70_static_collision_46"/>
+        <geom class="collision" rgba="0.925064 0.766315 0.677851 1" mesh="mc70_static_collision_47"/>
+        <geom class="collision" rgba="0.943381 0.246813 0.350646 1" mesh="mc70_static_collision_48"/>
+        <geom class="collision" rgba="0.895072 0.307193 0.00404953 1" mesh="mc70_static_collision_49"/>
+        <geom class="collision" rgba="0.667587 0.353691 0.766999 1" mesh="mc70_static_collision_50"/>
+        <geom class="collision" rgba="0.734841 0.113127 0.0267633 1" mesh="mc70_static_collision_51"/>
+        <geom class="collision" rgba="0.39863 0.632753 0.354161 1" mesh="mc70_static_collision_52"/>
+        <geom class="collision" rgba="0.172534 0.548652 0.251644 1" mesh="mc70_static_collision_53"/>
+        <geom class="collision" rgba="0.992848 0.496735 0.0980543 1" mesh="mc70_static_collision_54"/>
+        <geom class="collision" rgba="0.945435 0.908137 0.868263 1" mesh="mc70_static_collision_55"/>
+        <geom class="collision" rgba="0.178614 0.65563 0.866641 1" mesh="mc70_static_collision_56"/>
+        <geom class="collision" rgba="0.874178 0.646218 0.89587 1" mesh="mc70_static_collision_57"/>
+        <geom class="collision" rgba="0.983944 0.870294 0.642473 1" mesh="mc70_static_collision_58"/>
+        <geom class="collision" rgba="0.299377 0.662499 0.68791 1" mesh="mc70_static_collision_59"/>
+        <geom class="collision" rgba="0.4216 0.329277 0.658552 1" mesh="mc70_static_collision_60"/>
+        <geom class="collision" rgba="0.420965 0.200552 0.459436 1" mesh="mc70_static_collision_61"/>
+        <geom class="collision" rgba="0.367373 0.779544 0.413734 1" mesh="mc70_static_collision_62"/>
+        <geom class="collision" rgba="0.236595 0.483059 0.129751 1" mesh="mc70_static_collision_63"/>
+        <geom class="collision" rgba="0.201003 0.536438 0.539822 1" mesh="mc70_static_collision_64"/>
+        <geom class="collision" rgba="0.180614 0.447419 0.229082 1" mesh="mc70_static_collision_65"/>
+        <geom class="collision" rgba="0.737201 0.489314 0.306957 1" mesh="mc70_static_collision_66"/>
+        <geom class="collision" rgba="0.231574 0.159028 0.309901 1" mesh="mc70_static_collision_67"/>
+        <geom class="collision" rgba="0.0669839 0.671691 0.0877741 1" mesh="mc70_static_collision_68"/>
+        <geom class="collision" rgba="0.843724 0.467953 0.624703 1" mesh="mc70_static_collision_69"/>
+        <geom class="collision" rgba="0.622502 0.341437 0.168915 1" mesh="mc70_static_collision_70"/>
+        <geom class="collision" rgba="0.828929 0.524732 0.766015 1" mesh="mc70_static_collision_71"/>
+        <geom class="collision" rgba="0.165087 0.703887 0.313505 1" mesh="mc70_static_collision_72"/>
+        <geom class="collision" rgba="0.0890392 0.47806 0.890121 1" mesh="mc70_static_collision_73"/>
+        <geom class="collision" rgba="0.876265 0.318376 0.194615 1" mesh="mc70_static_collision_74"/>
+        <geom class="collision" rgba="0.198039 0.270293 0.195144 1" mesh="mc70_static_collision_75"/>
+        <geom class="collision" rgba="0.744772 0.584548 0.879855 1" mesh="mc70_static_collision_76"/>
+        <geom class="collision" rgba="0.0326208 0.796712 0.712062 1" mesh="mc70_static_collision_77"/>
+        <geom class="collision" rgba="0.902861 0.292878 0.670212 1" mesh="mc70_static_collision_78"/>
+        <geom class="collision" rgba="0.305101 0.0549094 0.536815 1" mesh="mc70_static_collision_79"/>
+        <geom class="collision" rgba="0.626585 0.654792 0.4435 1" mesh="mc70_static_collision_80"/>
+        <geom class="collision" rgba="0.828461 0.149673 0.836234 1" mesh="mc70_static_collision_81"/>
+        <geom class="collision" rgba="0.0649881 0.758304 0.983948 1" mesh="mc70_static_collision_82"/>
+        <geom class="collision" rgba="0.936647 0.633823 0.879716 1" mesh="mc70_static_collision_83"/>
+        <geom class="collision" rgba="0.207964 0.997253 0.620821 1" mesh="mc70_static_collision_84"/>
+        <geom class="collision" rgba="0.16672 0.2466 0.109167 1" mesh="mc70_static_collision_85"/>
+        <geom class="collision" rgba="0.34871 0.490177 0.986268 1" mesh="mc70_static_collision_86"/>
+        <geom class="collision" rgba="0.926244 0.477525 0.0560532 1" mesh="mc70_static_collision_87"/>
+        <geom class="collision" rgba="0.875292 0.412787 0.860249 1" mesh="mc70_static_collision_88"/>
+        <geom class="collision" rgba="0.642219 0.49473 0.405625 1" mesh="mc70_static_collision_89"/>
+        <geom class="collision" rgba="0.191786 0.175715 0.880727 1" mesh="mc70_static_collision_90"/>
+        <geom class="collision" rgba="0.906022 0.11834 0.42257 1" mesh="mc70_static_collision_91"/>
+        <geom class="collision" rgba="0.328506 0.481359 0.930333 1" mesh="mc70_static_collision_92"/>
+        <geom class="collision" rgba="0.681843 0.474965 0.878992 1" mesh="mc70_static_collision_93"/>
+        <geom class="collision" rgba="0.381299 0.375455 0.267532 1" mesh="mc70_static_collision_94"/>
+        <geom class="collision" rgba="0.323346 0.963501 0.155198 1" mesh="mc70_static_collision_95"/>
+        <geom class="collision" rgba="0.951485 0.241434 0.795306 1" mesh="mc70_static_collision_96"/>
+        <geom class="collision" rgba="0.785143 0.542427 0.394745 1" mesh="mc70_static_collision_97"/>
+        <geom class="collision" rgba="0.795476 0.446252 0.593383 1" mesh="mc70_static_collision_98"/>
+        <geom class="collision" rgba="0.135404 0.573318 0.576097 1" mesh="mc70_static_collision_99"/>
+        <geom class="collision" rgba="0.666752 0.278276 0.00296543 1" mesh="mc70_static_collision_100"/>
+        <geom class="collision" rgba="0.8685 0.0949195 0.890599 1" mesh="mc70_static_collision_101"/>
+        <geom class="collision" rgba="0.396853 0.553605 0.0699452 1" mesh="mc70_static_collision_102"/>
+        <geom class="collision" rgba="0.87111 0.46236 0.746814 1" mesh="mc70_static_collision_103"/>
+        <geom class="collision" rgba="0.710742 0.232388 0.836993 1" mesh="mc70_static_collision_104"/>
+        <geom class="collision" rgba="0.242778 0.408667 0.747621 1" mesh="mc70_static_collision_105"/>
+        <geom class="collision" rgba="0.843166 0.727074 0.803348 1" mesh="mc70_static_collision_106"/>
+        <geom class="collision" rgba="0.480109 0.669053 0.118972 1" mesh="mc70_static_collision_107"/>
+        <geom class="collision" rgba="0.121161 0.730812 0.849015 1" mesh="mc70_static_collision_108"/>
+        <geom class="collision" rgba="0.830005 0.645428 0.470189 1" mesh="mc70_static_collision_109"/>
+        <geom class="collision" rgba="0.396011 0.612382 0.73541 1" mesh="mc70_static_collision_110"/>
+        <geom class="collision" rgba="0.950265 0.11252 0.0764455 1" mesh="mc70_static_collision_111"/>
+        <geom class="collision" rgba="0.659394 0.516693 0.146188 1" mesh="mc70_static_collision_112"/>
+        <geom class="collision" rgba="0.602329 0.865225 0.810544 1" mesh="mc70_static_collision_113"/>
+        <geom class="collision" rgba="0.326434 0.456597 0.857687 1" mesh="mc70_static_collision_114"/>
+        <geom class="collision" rgba="0.690879 0.181488 0.172206 1" mesh="mc70_static_collision_115"/>
+        <geom class="collision" rgba="0.518661 0.984848 0.7339 1" mesh="mc70_static_collision_116"/>
+        <geom class="collision" rgba="0.0474904 0.89537 0.333172 1" mesh="mc70_static_collision_117"/>
+        <geom class="collision" rgba="0.606429 0.349052 0.75572 1" mesh="mc70_static_collision_118"/>
+        <geom class="collision" rgba="0.0918388 0.594944 0.0642448 1" mesh="mc70_static_collision_119"/>
+        <geom class="collision" rgba="0.824493 0.505977 0.166672 1" mesh="mc70_static_collision_120"/>
+        <geom class="collision" rgba="0.488579 0.60973 0.460789 1" mesh="mc70_static_collision_121"/>
+        <geom class="collision" rgba="0.728753 0.343842 0.132977 1" mesh="mc70_static_collision_122"/>
+        <geom class="collision" rgba="0.537446 0.608384 0.581858 1" mesh="mc70_static_collision_123"/>
+        <geom class="collision" rgba="0.733795 0.180426 0.874467 1" mesh="mc70_static_collision_124"/>
+        <geom class="collision" rgba="0.883079 0.475531 0.466899 1" mesh="mc70_static_collision_126"/>
+        <geom class="collision" rgba="0.596613 0.619782 0.0216523 1" mesh="mc70_static_collision_127"/>
+        <geom class="collision" rgba="0.234763 0.177651 0.529857 1" mesh="mc70_static_collision_128"/>
+        <geom class="collision" rgba="0.83409 0.36849 0.288235 1" mesh="mc70_static_collision_129"/>
+        <geom class="collision" rgba="0.434246 0.542413 0.0353138 1" mesh="mc70_static_collision_130"/>
+        <geom class="collision" rgba="0.334424 0.845287 0.211555 1" mesh="mc70_static_collision_131"/>
+        <geom class="collision" rgba="0.506338 0.974424 0.625788 1" mesh="mc70_static_collision_132"/>
+        <geom class="collision" rgba="0.340403 0.221216 0.922386 1" mesh="mc70_static_collision_133"/>
+        <geom class="collision" rgba="0.520041 0.165722 0.318337 1" mesh="mc70_static_collision_134"/>
+        <geom class="collision" rgba="0.0863644 0.72311 0.830171 1" mesh="mc70_static_collision_135"/>
+        <geom class="collision" rgba="0.327948 0.461693 0.676078 1" mesh="mc70_static_collision_136"/>
+        <geom class="collision" rgba="0.656024 0.466913 0.0979119 1" mesh="mc70_static_collision_137"/>
+        <geom class="collision" rgba="0.401226 0.460435 0.583717 1" mesh="mc70_static_collision_138"/>
+        <geom class="collision" rgba="0.705574 0.610776 0.980068 1" mesh="mc70_static_collision_139"/>
+        <geom class="collision" rgba="0.608527 0.339847 0.509875 1" mesh="mc70_static_collision_140"/>
+        <geom class="collision" rgba="0.214113 0.683817 0.402112 1" mesh="mc70_static_collision_141"/>
+        <geom class="collision" rgba="0.130245 0.25429 0.0360601 1" mesh="mc70_static_collision_142"/>
+        <geom class="collision" rgba="0.268843 0.542545 0.923719 1" mesh="mc70_static_collision_143"/>
+        <geom class="collision" rgba="0.927821 0.762523 0.965179 1" mesh="mc70_static_collision_144"/>
+        <geom class="collision" rgba="0.132769 0.578388 0.634183 1" mesh="mc70_static_collision_145"/>
+        <geom class="collision" rgba="0.883975 0.510908 0.222472 1" mesh="mc70_static_collision_146"/>
+        <geom class="collision" rgba="0.314093 0.373672 0.729627 1" mesh="mc70_static_collision_147"/>
+        <geom class="collision" rgba="0.445256 0.222761 0.75548 1" mesh="mc70_static_collision_148"/>
+        <geom class="collision" rgba="0.279294 0.485395 0.100486 1" mesh="mc70_static_collision_149"/>
+        <geom class="collision" rgba="0.684797 0.404593 0.446727 1" mesh="mc70_static_collision_150"/>
+        <geom class="collision" rgba="0.485464 0.415287 0.222542 1" mesh="mc70_static_collision_151"/>
+        <geom class="collision" rgba="0.0566197 0.984192 0.499851 1" mesh="mc70_static_collision_152"/>
+        <geom class="collision" rgba="0.0107494 0.853342 0.791646 1" mesh="mc70_static_collision_153"/>
+        <geom class="collision" rgba="0.864487 0.290453 0.90767 1" mesh="mc70_static_collision_154"/>
+        <geom class="collision" rgba="0.926596 0.9222 0.707397 1" mesh="mc70_static_collision_155"/>
+        <geom class="collision" rgba="0.680233 0.580178 0.740974 1" mesh="mc70_static_collision_156"/>
+        <geom class="collision" rgba="0.99131 0.46569 0.411935 1" mesh="mc70_static_collision_157"/>
+        <geom class="collision" rgba="0.719669 0.429726 0.824992 1" mesh="mc70_static_collision_158"/>
+        <geom class="collision" rgba="0.503136 0.998435 0.285949 1" mesh="mc70_static_collision_159"/>
+        <geom class="collision" rgba="0.56359 0.000490615 0.13481 1" mesh="mc70_static_collision_160"/>
+        <geom class="collision" rgba="0.206673 0.818384 0.0434063 1" mesh="mc70_static_collision_161"/>
+        <geom class="collision" rgba="0.770375 0.706677 0.69121 1" mesh="mc70_static_collision_162"/>
+        <geom class="collision" rgba="0.247448 0.857153 0.323251 1" mesh="mc70_static_collision_163"/>
+        <geom class="collision" rgba="0.0761469 0.613137 0.70197 1" mesh="mc70_static_collision_164"/>
+        <geom class="collision" rgba="0.474424 0.11199 0.707143 1" mesh="mc70_static_collision_165"/>
+        <geom class="collision" rgba="0.0526179 0.281603 0.310992 1" mesh="mc70_static_collision_166"/>
+        <geom class="collision" rgba="0.133217 0.989119 0.211088 1" mesh="mc70_static_collision_167"/>
+        <geom class="collision" rgba="0.571859 0.332017 0.556649 1" mesh="mc70_static_collision_168"/>
+        <geom class="collision" rgba="0.676792 0.679297 0.801099 1" mesh="mc70_static_collision_169"/>
+        <geom class="collision" rgba="0.234797 0.814872 0.03186 1" mesh="mc70_static_collision_170"/>
+        <geom class="collision" rgba="0.767438 0.710017 0.795069 1" mesh="mc70_static_collision_171"/>
+        <geom class="collision" rgba="0.528496 0.84726 0.618495 1" mesh="mc70_static_collision_172"/>
+        <geom class="collision" rgba="0.603 0.254384 0.987761 1" mesh="mc70_static_collision_173"/>
+        <geom class="collision" rgba="0.690864 0.902166 0.375082 1" mesh="mc70_static_collision_174"/>
+        <geom class="collision" rgba="0.208238 0.363283 0.967743 1" mesh="mc70_static_collision_175"/>
+        <geom class="collision" rgba="0.76961 0.218169 0.721017 1" mesh="mc70_static_collision_176"/>
+        <geom class="collision" rgba="0.850947 0.947732 0.27658 1" mesh="mc70_static_collision_177"/>
+        <geom class="collision" rgba="0.517477 0.381235 0.997276 1" mesh="mc70_static_collision_178"/>
+        <geom class="collision" rgba="0.271402 0.442628 0.278392 1" mesh="mc70_static_collision_179"/>
+        <geom class="collision" rgba="0.82971 0.249992 0.782765 1" mesh="mc70_static_collision_180"/>
+        <geom class="collision" rgba="0.429265 0.237361 0.989646 1" mesh="mc70_static_collision_181"/>
+        <geom class="collision" rgba="0.979617 0.845005 0.824576 1" mesh="mc70_static_collision_182"/>
+        <geom class="collision" rgba="0.81835 0.992015 0.679824 1" mesh="mc70_static_collision_183"/>
+        <geom class="collision" rgba="0.531686 0.731588 0.702134 1" mesh="mc70_static_collision_184"/>
+        <geom class="collision" rgba="0.305289 0.378481 0.792158 1" mesh="mc70_static_collision_185"/>
+        <geom class="collision" rgba="0.645627 0.727589 0.493893 1" mesh="mc70_static_collision_186"/>
+        <geom class="collision" rgba="0.225819 0.291233 0.91803 1" mesh="mc70_static_collision_187"/>
+        <geom class="collision" rgba="0.983947 0.138653 0.0141685 1" mesh="mc70_static_collision_188"/>
+        <geom class="collision" rgba="0.849248 0.621878 0.971657 1" mesh="mc70_static_collision_189"/>
+        <geom class="collision" rgba="0.135764 0.473986 0.664072 1" mesh="mc70_static_collision_190"/>
+        <geom class="collision" rgba="0.317507 0.132352 0.914176 1" mesh="mc70_static_collision_191"/>
+        <geom class="collision" rgba="0.653697 0.663767 0.872235 1" mesh="mc70_static_collision_192"/>
+        <geom class="collision" rgba="0.194111 0.631225 0.884878 1" mesh="mc70_static_collision_193"/>
+        <geom class="collision" rgba="0.635229 0.398106 0.448164 1" mesh="mc70_static_collision_194"/>
+        <geom class="collision" rgba="0.456349 0.926187 0.658666 1" mesh="mc70_static_collision_195"/>
+        <geom class="collision" rgba="0.204805 0.35747 0.307342 1" mesh="mc70_static_collision_196"/>
+        <geom class="collision" rgba="0.562979 0.220233 0.724025 1" mesh="mc70_static_collision_197"/>
+        <geom class="collision" rgba="0.0868679 0.392912 0.599596 1" mesh="mc70_static_collision_198"/>
+        <geom class="collision" rgba="0.09974 0.267667 0.940063 1" mesh="mc70_static_collision_199"/>
+        <body name="door">
+          <inertial pos="13.609 -23.734 1.55966" quat="0.696903 0.0522856 -0.0342437 0.714436" mass="30" diaginertia="7.8412 5.62753 2.56682"/>
+          <joint name="door_slide" pos="0 0 0" axis="1 0 0" type="slide" limited="true" range="0 0.8" damping="0.1"/>
+          <geom class="visual" material="FAMUP_CROMATO" mesh="mc70_door_0"/>
+          <geom class="visual" material="FAMUP_VETRO" mesh="mc70_door_1"/>
+          <geom class="visual" material="FAMUP_VIOLACEO" mesh="mc70_door_2"/>
+          <geom class="collision" rgba="0.0931714 0.44848 0.4622 1" mesh="mc70_door_collision_0"/>
+          <geom class="collision" rgba="0.240932 0.897826 0.437104 1" mesh="mc70_door_collision_1"/>
+          <geom class="collision" rgba="0.312601 0.123379 0.975177 1" mesh="mc70_door_collision_2"/>
+          <geom class="collision" rgba="0.150369 0.682424 0.678659 1" mesh="mc70_door_collision_3"/>
+          <geom class="collision" rgba="0.797276 0.467232 0.17541 1" mesh="mc70_door_collision_4"/>
+          <geom class="collision" rgba="0.884173 0.263651 0.641384 1" mesh="mc70_door_collision_5"/>
+          <geom class="collision" rgba="0.535835 0.0243938 0.291378 1" mesh="mc70_door_collision_6"/>
+          <geom class="collision" rgba="0.461962 0.302318 0.118388 1" mesh="mc70_door_collision_7"/>
+          <geom class="collision" rgba="0.934266 0.185316 0.786438 1" mesh="mc70_door_collision_8"/>
+          <geom class="collision" rgba="0.912342 0.733981 0.706978 1" mesh="mc70_door_collision_9"/>
+          <geom class="collision" rgba="0.687025 0.407224 0.508781 1" mesh="mc70_door_collision_10"/>
+          <geom class="collision" rgba="0.69005 0.241118 0.391675 1" mesh="mc70_door_collision_11"/>
+          <geom class="collision" rgba="0.967307 0.931197 0.580232 1" mesh="mc70_door_collision_12"/>
+          <geom class="collision" rgba="0.0884762 0.876095 0.910507 1" mesh="mc70_door_collision_13"/>
+          <geom class="collision" rgba="0.181635 0.96225 0.135966 1" mesh="mc70_door_collision_14"/>
+          <geom class="collision" rgba="0.958618 0.389904 0.785156 1" mesh="mc70_door_collision_15"/>
+          <geom class="collision" rgba="0.358269 0.405559 0.858344 1" mesh="mc70_door_collision_16"/>
+          <geom class="collision" rgba="0.896807 0.0337901 0.881655 1" mesh="mc70_door_collision_17"/>
+          <geom class="collision" rgba="0.465087 0.107002 0.307605 1" mesh="mc70_door_collision_18"/>
+          <geom class="collision" rgba="0.343212 0.586547 0.200536 1" mesh="mc70_door_collision_19"/>
+          <site name="door_handle_site" pos="13.2947 -23.6244 1.42753" quat="0.707107 0 0 0.707107" size="0.025" group="4" rgba="0.95 0.15 0.1 1"/>
+        </body>
+        <body name="cnc_table">
+          <geom name="cnc_table_mc70_static_16" pos="2.36364e-07 0.253375 3.13853e-07" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" material="FAMUP_ACCIAIOTAVOLA" mesh="mc70_static_16"/>
+          <geom name="cnc_table_mc70_static_17" pos="2.45636e-07 0.218573 2.42209e-08" quat="1 0 0 0" type="mesh" contype="0" conaffinity="0" group="2" material="FAMUP_TAVOLAINTERMEDIA" mesh="mc70_static_17"/>
+          <geom name="cnc_table_collision_intermediate_table" size="0.675 0.335 0.0970003" pos="13.7152 -24.1343 0.8093" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_rail" size="0.85 0.325 0.0610003" pos="13.8006 -24.1343 0.7873" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_table" size="0.47 0.295001 0.0585009" pos="13.7152 -24.1125 0.883799" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_base" size="0.26 0.0625 0.025" pos="13.5677 -24.0143 0.9673" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_body_front" size="0.039 0.073 0.036" pos="13.5278 -24.0143 1.0043" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_body_rear" size="0.04425 0.073 0.026" pos="13.784 -24.0143 1.0143" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_handle" size="0.075 0.0135 0.0134795" pos="13.4473 -24.0143 1.02128" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_jaw_front" size="0.012 0.075 0.02" pos="13.5568 -24.0143 1.0223" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_jaw_rear" size="0.012 0.075 0.02" pos="13.7508 -24.0143 1.0223" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_screw_block" size="0.0339999 0.0275 0.0359999" pos="13.4748 -24.0143 1.0033" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+          <geom name="cnc_table_collision_vise_support_plate" size="0.085 0.06 0.0250001" pos="13.6538 -24.0143 1.0423" type="box" group="3" friction="1 0.02 0.001" solref="0.005" rgba="0.35 0.35 0.38 1"/>
+        </body>
+      </body>
+    </body>
+    <body name="workbench" pos="11.9299 -29.3529 0.819994" quat="0.707107 0 0 0.707107">
+      <geom name="workbench_collision_leg_00" size="0.045 0.035 0.3975" pos="0.115018 0.0750093 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_leg_01" size="0.045 0.035 0.3975" pos="0.115018 0.635009 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_leg_10" size="0.045 0.035 0.3975" pos="1.00002 0.0750093 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_leg_11" size="0.045 0.035 0.3975" pos="1.00002 0.635009 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_leg_20" size="0.045 0.035 0.3975" pos="1.88502 0.0750093 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_leg_21" size="0.045 0.035 0.3975" pos="1.88502 0.635009 -0.427494" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_shelf" size="0.93 0.315 0.015" pos="1.00002 0.355009 -0.609994" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+      <geom name="workbench_collision_top" size="1 0.355 0.015" pos="1.00002 0.355009 -0.0149943" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+    </body>
+    <body name="workbench_pad" pos="11.7249 -28.3529 0.830002" quat="0.707107 0 0 0.707107">
+      <geom name="workbench_pad_collision_pad" size="0.15 0.15 0.00500117" pos="0 1.24523e-07 -0.00500116" type="box" group="3" friction="1.2 0.03 0.002" rgba="0.25 0.25 0.27 1"/>
+    </body>
+  </worldbody>
+
+  <contact>
+    <exclude name="door_static_exclusion" body1="mc70" body2="door"/>
+    <exclude name="door_table_exclusion" body1="door" body2="cnc_table"/>
+  </contact>
+
+  <actuator>
+    <general name="door_position" joint="door_slide" ctrllimited="true" ctrlrange="0 0.8" biastype="affine" gainprm="500" biasprm="0 -500 1"/>
+  </actuator>
+</mujoco>

@@ -14,6 +14,7 @@ from .g1_inspire import G1Inspire
 from .g1_wholebody import G1Wholebody
 from .g1_inspire_wholebody import G1InspireWholebody
 from .h2_inspire import H2Inspire
+from .h2_inspire_wholebody import H2InspireWholebody
 
 try:
     from .g1_sonic import G1Sonic

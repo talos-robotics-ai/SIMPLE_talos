@@ -54,10 +54,13 @@ A task opts into that by exposing `make_controller(model, data)`; anything with 
 `substep()` works. The datagen CLI likewise asks the task for its agent via `agent_cls`
 instead of always building a cuRobo motion planner.
 
-**Termination.** `terminated=True` when the physical door passes the threshold;
-`truncated=True` on an unrecoverable task failure or on the step budget. The task's
-declared `max_episode_steps` is a **floor**, so a generic caller default (the CLI's is
-1000) cannot cut a valid ~971-step episode short.
+**Termination.** Reaching `opening_distance - opening_tolerance` (currently
+`0.80 - 0.05 = 0.75 m`) latches the physical door goal but does not end the episode. The
+controller leaves the door open, releases it, retreats and returns the robot home. Once
+that lifecycle reaches `COMPLETE`, the measured door position alone determines Gym task
+success. Probe, grasp, solver, contact, tracking and demonstration-quality metrics remain
+diagnostics. An unrecoverable failure before `COMPLETE`, including failure to return home,
+produces `truncated=True` rather than success.
 
 **Seeding.** `reset(seed=N)` seeds Python, NumPy and torch. At `dr_level=0` there are no
 randomizers, so the scene and Cartesian pregrasp target are nominal for every seed.
@@ -66,11 +69,9 @@ than unrelated solver randomness.
 
 ## Phases
 
-> **Temporary visual-debug mode is enabled in the task source.**
-> `DEBUG_FORCE_COMPLETE_EPISODE = True` bypasses failed probe/grasp gates, forces finger
-> closure when palm acquisition fails, and marks a terminal rollout recordable so LeRobot
-> retains its MP4. These rollouts are not valid demonstrations; restore the flag to
-> `False` before producing training or evaluation data.
+> Failed diagnostic probe/grasp gates retain the established continuation behavior so the
+> physical rollout can still be inspected. This continuation cannot force Gym success:
+> measured door travel is the sole success signal.
 
 | Phase | What happens |
 | --- | --- |
@@ -81,7 +82,7 @@ than unrelated solver randomness.
 | `EXECUTE_OPENING` | the optimized `q(t)` is tracked; the door is released and dragged open |
 | `HOLD` | the final command is held while the plant settles |
 | `DOOR_OPEN_SUCCESS` | the physical `door_slide` success is latched |
-| `RELEASE` / `RETREAT` / `RETURN_HOME` | while the thumb disengages and the fingers open completely, the arm command blends continuously from the final opening target to its measured state; a zero-endpoint-velocity retreat then runs regardless of residual contact count, and the opening chain, hand and head return to their measured initial poses (with a separate 0.15 rad tolerance for the compliant hand) |
+| `RELEASE` / `RETURN_HOME` | the thumb disengages and the fingers open completely while the arm holds the opening endpoint; the opening chain, hand and head then return directly to their measured initial poses |
 | `COMPLETE` / `FAILED` | cleanup completed, or an unrecoverable phase failed |
 
 ## The optimizer
@@ -136,18 +137,29 @@ stepped.
 
 ## Domain randomization
 
-`dr_level=0` is the deterministic nominal task. `dr_level=1` adds a small, deliberately
-conservative geometric/physical distribution, sampled from the episode RNG and expressed in
-task frames rather than world coordinates:
+The DR levels are cumulative and every realization is sampled from the episode RNG:
+
+| level | randomized quantities |
+| --- | --- |
+| 0 | none; deterministic nominal scene |
+| 1 | task geometry |
+| 2 | task geometry and door friction |
+| 3 | task geometry, door friction and lighting |
+
+Geometry is expressed in task frames rather than world coordinates:
 
 | variable | frame | range |
 | --- | --- | --- |
-| longitudinal | nominal pelvis +X (toward the machine) | ±2 cm |
-| lateral | nominal pelvis +Y (robot's left) | ±2 cm |
-| yaw | about world Z | ±2° |
-| grasp height | handle site +Z (the bar axis) | ±3 cm |
+| longitudinal | nominal pelvis +X (toward the machine) | ±8 cm |
+| lateral | nominal pelvis +Y (robot's left) | ±15 cm |
+| yaw | about world Z | ±15° |
+| grasp height | handle site +Z (the bar axis) | ±4 cm |
 | pregrasp standoff | handle approach axis | 0.10 m ±1 cm |
-| door frictionloss | — | 1.0 ±20 % |
+
+Level 2 samples door `frictionloss` over `1.0 ±20%`. Level 3 additionally samples key-light
+intensity over 70–130% of nominal, fill intensity over 50–150%, a shared 4000–7500 K color
+temperature, and a ±20° horizontal rotation of the key/fill directions. Raster and Nyx
+consume the same layout-light realization.
 
 At every DR level, `MotionGen.plan_single` receives the current joint state and the live
 Cartesian palm target. Its internal IK establishes reachability while trajectory
@@ -182,16 +194,21 @@ Incidental hand/panel contact is allowed, but a valid grasp requires persistent 
 contact as well as multiple fingers on the handle. After closure, the structured gate also
 measures penetration, palm/handle distance, waist attitude and door creep.
 
-**`demo_valid` is separate from task success.** An episode can pass `door_slide ≥ 0.685 m`
-and still be a poor demonstration; acceptance additionally requires the grasp held for
-≥ 90 % of the pull, peak tracking < 0.40 rad, joint-limit saturation < 35 %, penetration
-< 8 mm and a converged solver. Rejection reasons are recorded and aggregated by the
-datagen CLI, which retries with a new seed under a finite budget:
+**`demo_valid` is diagnostic and separate from task success.** It reports grasp retention,
+tracking, joint-limit saturation, penetration and solver quality, but cannot accept or
+reject the Gym task. The sole success threshold is the measured door position reaching
+`opening_distance - opening_tolerance`.
 
 ```bash
 python -m simple.cli.datagen simple/H2OpenCNCDoorMP-v0 --dr-level=1 \
   --num-episodes=20 --max-attempts=60 --seed=0 ...
 ```
+
+For debugging, the campaign summary includes a per-attempt phase audit. Every operational
+phase is reported as `PASS`, `FAIL`, or `NOT RUN`, followed by the final task result. Failed
+phases include their available reason; a door-goal failure reports the measured peak travel
+against the configured success threshold. These flags are diagnostics only and do not alter
+the controller, reward, or success decision.
 
 ## Known limitations
 

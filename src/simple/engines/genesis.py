@@ -67,6 +67,9 @@ from __future__ import annotations
 
 import math
 import os
+import sys
+import threading
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Any, Dict, Iterable, List, Mapping, Sequence, Tuple
 
@@ -78,6 +81,64 @@ if TYPE_CHECKING:  # pragma: no cover - typing only
     from simple.engines.mujoco import MujocoSimulator
 
 from simple.core.simulator import Simulator
+
+
+@contextmanager
+def _filter_native_build_warnings(enabled: bool):
+    """Hide one noisy Nyx native warning while forwarding every other output line.
+
+    Nyx writes directly to the process file descriptors, bypassing Python and Genesis
+    logging. The filter is therefore scoped tightly around ``Scene.build()`` and matches
+    the complete known warning text; errors and unrelated warnings remain visible.
+    """
+    if not enabled:
+        yield
+        return
+
+    suppressed = b"[WARNING][Transform Component] Multiple references at pointing to the same instance."
+    streams = []
+
+    def forward(read_fd: int, saved_fd: int) -> None:
+        pending = b""
+        with os.fdopen(read_fd, "rb", buffering=0) as source:
+            while True:
+                chunk = source.read(4096)
+                if not chunk:
+                    break
+                pending += chunk
+                lines = pending.splitlines(keepends=True)
+                if lines and not lines[-1].endswith((b"\n", b"\r")):
+                    pending = lines.pop()
+                else:
+                    pending = b""
+                for line in lines:
+                    if suppressed not in line:
+                        os.write(saved_fd, line)
+            if pending and suppressed not in pending:
+                os.write(saved_fd, pending)
+
+    try:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        for fd in (1, 2):
+            saved_fd = os.dup(fd)
+            read_fd, write_fd = os.pipe()
+            os.dup2(write_fd, fd)
+            os.close(write_fd)
+            thread = threading.Thread(
+                target=forward, args=(read_fd, saved_fd), daemon=True
+            )
+            thread.start()
+            streams.append((fd, saved_fd, thread))
+        yield
+    finally:
+        sys.stdout.flush()
+        sys.stderr.flush()
+        for fd, saved_fd, _ in streams:
+            os.dup2(saved_fd, fd)
+        for _, saved_fd, thread in streams:
+            thread.join()
+            os.close(saved_fd)
 
 # Objects that are preloaded but not part of the current layout are parked far
 # below the ground instead of being deleted: Genesis scenes are immutable once
@@ -405,6 +466,41 @@ def snapshot_from_mujoco(
     )
 
 
+@dataclass
+class _OverrideWriteGroup:
+    """Override entities placed with a single multi-link write to their solver.
+
+    ``rows`` indexes the staged pose buffers and ``links`` names the solver links they
+    belong to, in the same order; both are fixed for the life of the scene. ``last``
+    remembers what was written, so a group whose bodies did not move -- which is the
+    permanent state of the structurally static ones -- costs one array comparison
+    instead of a solver write.
+    """
+
+    rows: np.ndarray
+    links: List[int]
+    last: Tuple[np.ndarray, np.ndarray] | None = None
+
+    def write(self, solver, pos: np.ndarray, quat: np.ndarray) -> None:
+        # Fancy indexing copies, so the staged buffers can be reused next frame and the
+        # cached arrays still describe what was actually written.
+        group_pos, group_quat = pos[self.rows], quat[self.rows]
+        if self.last is not None:
+            if np.array_equal(self.last[0], group_pos) and np.array_equal(
+                self.last[1], group_quat
+            ):
+                return
+        # Only the last write runs forward kinematics: the renderer needs the link and
+        # geom transforms up to date once per frame, not once per entity.
+        solver.set_base_links_pos(
+            group_pos, links_idx=self.links, relative=False, skip_forward=True
+        )
+        solver.set_base_links_quat(
+            group_quat, links_idx=self.links, relative=False, skip_forward=False
+        )
+        self.last = (group_pos, group_quat)
+
+
 #: Where an actor may declare render replacements, in the order they are consulted. An
 #: actor can *be* the declaring object -- which is how a placement-dependent override is
 #: expressed, since only the actor knows where it was placed -- or wrap one. ``asset``
@@ -727,6 +823,7 @@ class GenesisSimulator(Simulator):
         # Nyx is a sensor-based renderer with a different lifecycle (see _build_scene,
         # _apply_camera_pose and render).
         self._is_nyx = renderer == "nyx"
+        self._quiet_native_warnings = str(logging_level).lower() in ("error", "critical")
         self.use_layout_lights = use_layout_lights
         self.preload_all_objects = preload_all_objects
         self.light_intensity_scale = light_intensity_scale
@@ -751,7 +848,7 @@ class GenesisSimulator(Simulator):
         # each one is placed with. Both empty unless an asset declares visual overrides.
         self.visual_overrides: Dict[str, Any] = {}
         self._visual_override_offsets: Dict[str, np.ndarray] = {}
-        self._visual_override_poses: Dict[str, Tuple[bytes, bytes]] = {}
+        self._reset_visual_override_writes()
         self._robot_joint_map: JointQPosMap | None = None
         self._articulated_joint_map: JointQPosMap | None = None
         self._robot_anchor: EntityAnchor | None = None
@@ -781,7 +878,7 @@ class GenesisSimulator(Simulator):
         self.cameras = {}
         self.visual_overrides = {}
         self._visual_override_offsets = {}
-        self._visual_override_poses = {}
+        self._reset_visual_override_writes()
         self._signature = None
         self._render_state = None
 
@@ -903,6 +1000,131 @@ class GenesisSimulator(Simulator):
     def _actor_declares_visual_overrides(self, actor) -> bool:
         """Whether this actor renders through overrides instead of its own MJCF geoms."""
         return _visual_override_carrier(actor) is not None
+
+    def _reset_visual_override_writes(self) -> None:
+        """Forget everything cached for the batched override write."""
+        self._visual_override_order: Tuple[str, ...] = ()
+        self._visual_override_solver: Any = None
+        self._visual_override_pos: np.ndarray = np.zeros((0, 3), dtype=np.float64)
+        self._visual_override_quat: np.ndarray = np.zeros((0, 4), dtype=np.float64)
+        self._visual_override_groups: Tuple[_OverrideWriteGroup, ...] = ()
+
+    def _prepare_visual_override_writes(self) -> None:
+        """Resolve what the per-frame override write needs, once per built scene.
+
+        ``set_pos``/``set_quat`` on an entity default to ``skip_forward=False``, so each
+        call ends with a forward-kinematics pass over the *whole* solver. Driving N
+        override entities one at a time therefore costs 2N full passes per frame, and the
+        price is per call rather than per triangle: the same 120-link pass runs whether
+        the entity carries 1.5k vertices or 17k. The solver's multi-link entry points take
+        every link in one call, so the identical state is reached with two writes and a
+        single forward pass -- measured bit-identical and ~170x cheaper for the 58
+        overrides of an H2 + MC70 scene.
+
+        Link indices and staging buffers are constant while the scene lives, so they are
+        resolved here instead of being rebuilt every frame.
+        """
+        self._reset_visual_override_writes()
+        if not self.visual_overrides:
+            return
+
+        self._visual_override_order = tuple(sorted(self.visual_overrides))
+        entities = [self.visual_overrides[name] for name in self._visual_override_order]
+        # Every entity here is built with a Kinematic material, so they all belong to the
+        # scene's ``kinematic_solver``; reading the solver off the entities keeps that an
+        # observation about how they were created rather than an assumption about which
+        # solver a render-only scene happens to use.
+        solvers = {id(entity._solver): entity._solver for entity in entities}
+        if len(solvers) != 1:
+            raise RuntimeError(
+                f"[genesis] the {len(entities)} visual-override entities are spread over "
+                f"{len(solvers)} solvers, so they cannot be written in one multi-link call"
+            )
+        self._visual_override_solver = next(iter(solvers.values()))
+        self._visual_override_pos = np.zeros((len(entities), 3), dtype=np.float64)
+        self._visual_override_quat = np.zeros((len(entities), 4), dtype=np.float64)
+        # Until a compiled MuJoCo model is available to say otherwise, assume every body
+        # moves: that is the conservative grouping, never a stale pose.
+        self._visual_override_groups = (
+            _OverrideWriteGroup(
+                rows=np.arange(len(entities), dtype=np.intp),
+                links=[int(entity.base_link_idx) for entity in entities],
+            ),
+        )
+
+    def _classify_visual_overrides(self, mj_model) -> None:
+        """Split the override bodies by whether MuJoCo can move them at all.
+
+        A body with no joint anywhere between itself and the world root cannot change
+        pose whatever the episode does -- a machine frame whose only moving part is its
+        door, or the welded base of a fixed-base robot. That is a property of the compiled
+        model rather than a guess about this rollout, so those bodies are lifted out of
+        the group that is rewritten as the scene moves. They are still written whenever
+        their pose does change, which is what domain randomisation relocating an asset
+        between episodes looks like from here.
+        """
+        if not self._visual_override_order:
+            return
+
+        import mujoco
+
+        def is_movable(body_name: str) -> bool:
+            body_id = mujoco.mj_name2id(mj_model, mujoco.mjtObj.mjOBJ_BODY, body_name)
+            while body_id > 0:
+                if mj_model.body_jntnum[body_id] > 0:
+                    return True
+                body_id = mj_model.body_parentid[body_id]
+            return False
+
+        links = [
+            int(self.visual_overrides[name].base_link_idx)
+            for name in self._visual_override_order
+        ]
+        moving: List[int] = []
+        static: List[int] = []
+        for row, body_name in enumerate(self._visual_override_order):
+            (moving if is_movable(body_name) else static).append(row)
+
+        self._visual_override_groups = tuple(
+            _OverrideWriteGroup(
+                rows=np.array(rows, dtype=np.intp),
+                links=[links[row] for row in rows],
+            )
+            for rows in (moving, static)
+            if rows
+        )
+
+    def _write_visual_overrides(self, states: "MujocoStateSnapshot") -> None:
+        """Place every override entity at ``T_world_body @ T_body_visual``.
+
+        The body pose is whatever MuJoCo computed, so the visual tracks the physics
+        exactly; no joint value is read and no forward kinematics is redone here.
+        """
+        if not self._visual_override_order:
+            return
+
+        missing = [
+            body_name
+            for body_name in self._visual_override_order
+            if body_name not in states.visual_overrides
+        ]
+        if missing:
+            raise KeyError(
+                f"[genesis] no MuJoCo body state for visual override(s) {sorted(missing)}; "
+                f"they would render from a stale pose (have: "
+                f"{sorted(states.visual_overrides)})"
+            )
+
+        pos, quat = self._visual_override_pos, self._visual_override_quat
+        for row, body_name in enumerate(self._visual_override_order):
+            body_state = states.visual_overrides[body_name]
+            world = _pose_to_matrix(body_state.pos, body_state.quat) @ (
+                self._visual_override_offsets[body_name]
+            )
+            pos[row], quat[row] = _matrix_to_pose(world)
+
+        for group in self._visual_override_groups:
+            group.write(self._visual_override_solver, pos, quat)
 
     def _structural_signature(self) -> tuple:
         """Everything that cannot be changed after ``Scene.build()``."""
@@ -1083,7 +1305,7 @@ class GenesisSimulator(Simulator):
         #     principle.
         self.visual_overrides = {}
         self._visual_override_offsets = {}
-        self._visual_override_poses = {}
+        self._reset_visual_override_writes()
         for body_name, spec in sorted(self._visual_override_specs().items()):
             visual_path = self._resolve_visual_override_path(body_name, spec)
             self.visual_overrides[body_name] = self.scene.add_entity(
@@ -1117,8 +1339,12 @@ class GenesisSimulator(Simulator):
                     GUI=False,
                 )
 
-        self.scene.build()
+        with _filter_native_build_warnings(
+            self._is_nyx and self._quiet_native_warnings
+        ):
+            self.scene.build()
 
+        self._prepare_visual_override_writes()
         self._robot_joint_map = JointQPosMap(self.robot, "robot")
         self._articulated_joint_map = (
             JointQPosMap(self.articulated, "articulated") if self.articulated is not None else None
@@ -1510,6 +1736,7 @@ class GenesisSimulator(Simulator):
         self._place_fixed_base_robot()
         if self.articulated is not None:
             self._articulated_anchor = EntityAnchor(self.articulated, body_names, "articulated")
+        self._classify_visual_overrides(model)
 
     def _get_render_state(self, mujoco_env: "MujocoSimulator") -> MujocoRenderState:
         """Scratch MuJoCo state for this model, allocated once and reused across frames.
@@ -1617,33 +1844,8 @@ class GenesisSimulator(Simulator):
                 indices, values = self._articulated_joint_map.resolve(states.articulated_joints)
                 self.articulated.set_qpos(np.asarray(values, dtype=np.float64), qs_idx_local=indices)
 
-        # 4b. visual overrides: T_world_visual = T_world_body @ T_body_visual. The body
-        #     pose is whatever MuJoCo computed, so the visual tracks the physics exactly;
-        #     no joint value is read and no forward kinematics is redone here.
-        for body_name, entity in self.visual_overrides.items():
-            body_state = states.visual_overrides.get(body_name)
-            if body_state is None:
-                raise KeyError(
-                    f"[genesis] no MuJoCo body state for visual override '{body_name}'; "
-                    f"it would render from a stale pose (have: "
-                    f"{sorted(states.visual_overrides)})"
-                )
-            world = _pose_to_matrix(body_state.pos, body_state.quat) @ (
-                self._visual_override_offsets[body_name]
-            )
-            pos, quat = _matrix_to_pose(world)
-            # Writing a pose re-transforms the entity's whole vertex buffer, which for a
-            # render mesh is most of the scene's geometry. A body that did not move this
-            # frame -- the usual case for the static half of an articulated asset -- needs
-            # no write at all. MuJoCo reports a bit-identical pose for a body nothing
-            # touched, so exact comparison is the right test; the cache is dropped whenever
-            # the scene is rebuilt.
-            key = (pos.tobytes(), quat.tobytes())
-            if self._visual_override_poses.get(body_name) == key:
-                continue
-            entity.set_pos(pos, relative=False)
-            entity.set_quat(quat, relative=False)
-            self._visual_override_poses[body_name] = key
+        # 4b. visual overrides
+        self._write_visual_overrides(states)
 
         # 5. cameras follow the MuJoCo camera state (mounted cameras included)
         missing = [

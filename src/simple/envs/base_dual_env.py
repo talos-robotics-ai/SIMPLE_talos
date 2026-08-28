@@ -72,6 +72,9 @@ class BaseDualSim(gym.Env):
         genesis_renderer = kwargs.pop(
             "genesis_renderer", os.environ.get("SIMPLE_GENESIS_RENDERER", "raster")
         )
+        genesis_logging_level = kwargs.pop(
+            "genesis_logging_level", os.environ.get("SIMPLE_GENESIS_LOGGING_LEVEL", "warning")
+        )
         if "isaac" in sim_mode:
             if not _ISAAC_LOADED:
                 self._init_isaac(headless, webrtc)
@@ -98,7 +101,10 @@ class BaseDualSim(gym.Env):
             # Imported lazily: genesis is an optional dependency.
             from simple.engines.genesis import GenesisSimulator
             self.genesis = GenesisSimulator(
-                self.task, headless=headless, renderer=genesis_renderer
+                self.task,
+                headless=headless,
+                renderer=genesis_renderer,
+                logging_level=genesis_logging_level,
             )
         else:
             self.genesis = None

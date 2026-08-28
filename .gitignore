@@ -53,15 +53,16 @@ data/*
 !data/_download.py
 !.env.sample
 
-# The H2 + Inspire robot and the MC70 machine are vendored, not downloaded: SIMPLE is
-# their authoritative home, so those subtrees are tracked here rather than ignored with
-# the rest of data/.
+# The H2 + Inspire robot, the MC70 machine and the MC70 work cell generated from the
+# Blender scene are vendored, not downloaded: SIMPLE is their authoritative home, so those
+# subtrees are tracked here rather than ignored with the rest of data/.
 !data/robots/
 data/robots/*
 !data/robots/h2_inspire/
 !data/assets/
 data/assets/*
 !data/assets/mc70/
+!data/assets/mc70_cell/
 
 # Sphinx build artifacts
 docs/build/

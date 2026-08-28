@@ -24,3 +24,6 @@
 [submodule "third_party/decoupled_wbc"]
 	path = third_party/decoupled_wbc
 	url = git@github.com:songlin/decoupled_wbc.git
+[submodule "third_party/talos_walk"]
+	path = third_party/talos_walk
+	url = https://github.com/talos-robotics-ai/talos_walk.git

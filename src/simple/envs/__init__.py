@@ -503,6 +503,16 @@ register(
     entry_point="simple.envs.h2_manipulation:H2ManipulationEnv",
     kwargs={"task": "h2_open_cnc_door_mp"},
 )
+register(
+    id="simple/H2CNCCellMP-v0",
+    entry_point="simple.envs.h2_manipulation:H2ManipulationEnv",
+    kwargs={"task": "h2_cnc_cell_mp"},
+)
+register(
+    id="simple/H2WholebodyOpenCNCDoorMP-v0",
+    entry_point="simple.envs.h2_manipulation:H2ManipulationEnv",
+    kwargs={"task": "h2_wholebody_open_cnc_door_mp"},
+)
 # def task_register(task):
 #     register(
 #         id="FrankaTabletopGrasp-v0",

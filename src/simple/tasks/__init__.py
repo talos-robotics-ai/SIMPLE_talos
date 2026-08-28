@@ -120,3 +120,11 @@ from .g1_wholebody_bend_pick_teleop import G1WholebodyBendPickTeleop
 
 # H2 + MC70 door opening. Imported last: it pulls in the CasADi planner.
 from .h2_open_cnc_door import H2OpenCNCDoorTask, H2DoorOpeningController, DoorPhase
+from .h2_wholebody_open_cnc_door import (
+    H2WholebodyOpenCNCDoorTask,
+    H2WholebodyDoorOpeningController,
+)
+
+# The MC70 work cell built from the Blender scene. Imported after the door task it
+# subclasses, and after the assets it places.
+from .h2_cnc_cell import H2CNCCellTask, H2CNCCellController

@@ -123,12 +123,28 @@ class H2ManipulationEnv(BaseDualSim):
         self.step_count += 1
         obs = self._get_obs()
         info = self._get_info()
-        reward = float(self.task.compute_reward(info, mujoco_env=self.mujoco))
-        terminated = bool(self.task.check_success(info, mujoco_env=self.mujoco))
+        # Reaching the door target latches the physical goal inside the controller, but the
+        # rollout continues through release, retreat and return-home.  Evaluate that goal
+        # only after cleanup reaches COMPLETE; an earlier controller failure is a
+        # truncation, even if the door happened to cross the threshold first.
+        episode_complete = bool(
+            self.controller is None
+            or getattr(self.controller, "episode_complete", False)
+        )
+        goal_reached = bool(self.task.check_success(info, mujoco_env=self.mujoco))
+        terminated = episode_complete and goal_reached
+        reward = (
+            float(self.task.compute_reward(info, mujoco_env=self.mujoco))
+            if episode_complete
+            else 0.0
+        )
         # Gymnasium semantics: an unrecoverable task failure ends the episode too, but as a
-        # truncation -- nothing about the goal was achieved, so it is not a termination.
+        # truncation -- the complete task lifecycle was not achieved.
         failed = bool(self.controller is not None and self.controller.done and not terminated)
         truncated = failed or self.step_count >= self.max_episode_steps
+        # ``door_open_success`` remains the diagnostic physical-goal latch. ``success`` is
+        # the externally visible Gym outcome and therefore becomes true only at COMPLETE.
+        info["success"] = bool(terminated)
         self._success = terminated
         return obs, reward, terminated, truncated, info
 
@@ -156,5 +172,7 @@ class H2ManipulationEnv(BaseDualSim):
         return self.mujoco.render() if visual_sim is None else visual_sim.render()
 
     def close(self):
+        if self.controller is not None and hasattr(self.controller, "close"):
+            self.controller.close()
         self.controller = None
         super().close()
